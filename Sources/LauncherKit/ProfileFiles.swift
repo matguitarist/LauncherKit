@@ -12,6 +12,10 @@ public struct ProfileFiles: Sendable {
     /// layout leaves out. Symbolic links stay links. On failure nothing is left at `copy`.
     public func duplicate(_ profile: URL, to copy: URL) throws {
         let fm = FileManager.default
+        // Never into a folder that's there: the cleanup below would delete it.
+        guard (try? fm.attributesOfItem(atPath: copy.path)) == nil else {
+            throw CocoaError(.fileWriteFileExists, userInfo: [NSFilePathErrorKey: copy.path])
+        }
         do {
             try fm.createDirectory(at: copy, withIntermediateDirectories: true)
             for item in try fm.contentsOfDirectory(at: profile, includingPropertiesForKeys: nil)

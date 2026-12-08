@@ -48,6 +48,16 @@ struct ProfileFilesTests {
         #expect(names(copy.appending(path: "game")).isEmpty)
     }
 
+    @Test func aCopyNeverGoesIntoAFolderThatIsThere() throws {
+        let root = try makeFolder()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let profile = root.appending(path: "one"), copy = root.appending(path: "two")
+        try put("save", at: profile.appending(path: "saves/a.sav"))
+        try put("mine", at: copy.appending(path: "keep.txt"))
+        #expect(throws: (any Error).self) { try ProfileFiles(SaveLayout()).duplicate(profile, to: copy) }
+        #expect(read(copy.appending(path: "keep.txt")) == "mine")
+    }
+
     @Test func aFailedCopyLeavesNothing() throws {
         let root = try makeFolder()
         defer { try? FileManager.default.removeItem(at: root) }
