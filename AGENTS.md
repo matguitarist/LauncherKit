@@ -1,0 +1,26 @@
+# LauncherKit
+
+What every game launcher of mine shares, whatever the engine: profile names and files, save backups, a ROM's
+private temporary copy, and problem reports. Each launcher describes its game with a `SaveLayout`. GBALauncherKit
+builds on it. A change here reaches every launcher at its next package update, so keep the API stable and additive.
+
+Shared rules for how every project is laid out and named:
+@~/.claude/project-layout.md
+
+## Layout
+
+- `Sources/LauncherKit/` Foundation only: `SaveLayout`, `ProfileName`, `ProfileFiles`, `SaveBackup`,
+  `TemporaryROM`, `ProblemReport`.
+- `Tests/LauncherKitTests/` Swift Testing, with folders and zips in the temporary directory.
+
+## Rules
+
+- Never copies, zips, uploads or keeps a ROM. A ROM unpacked for a run lives in a private folder and is deleted after.
+- Nothing half-done: a copy, a kept save, a restore either finishes or leaves things as they were.
+- Words the player sees come from the launcher, which has the translations.
+- Add a test for every change. `swift build && swift test` pass with no warnings, then CI on macOS.
+- Release: tag `x.y.z` and push the tag; launchers use `from:`.
+
+## Git
+
+Commit after each working change, with a message that says what a launcher can now do.
