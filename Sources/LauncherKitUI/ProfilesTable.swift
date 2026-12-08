@@ -92,7 +92,7 @@ public struct ProfilesTable<Profile: LauncherProfile, Actions: View>: View {
                 TableColumn(Text("Name", bundle: .module)) { nameCell($0) }
                     .width(min: 140, ideal: 240)
                 TableColumn(versionTitle) { Text(verbatim: $0.gameVersion) }
-                    .width(min: 56, ideal: 96)
+                    .width(min: 56, ideal: 128)
                 TableColumn(Text("Last Played", bundle: .module)) { Text(PlayTimeFormat.lastPlayed($0.lastPlayedAt)) }
                     .width(min: 96, ideal: 160)
                 TableColumn(Text("Play Time", bundle: .module)) { playTimeCell($0) }
