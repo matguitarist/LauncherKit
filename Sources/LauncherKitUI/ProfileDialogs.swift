@@ -1,0 +1,45 @@
+import SwiftUI
+
+public extension View {
+    /// Rename and Delete ask here, so the menu bar and the Profiles page share them. Set `rename` or `delete` to a
+    /// profile to ask; `onDelete`'s Bool is Keep Saves, the default answer.
+    func profileDialogs<Profile: LauncherProfile>(rename: Binding<Profile?>, delete: Binding<Profile?>,
+                                                  deleteMessage: String? = nil,
+                                                  onRename: @escaping (Profile, String) -> Void,
+                                                  onDelete: @escaping (Profile, _ keepSaves: Bool) -> Void) -> some View {
+        modifier(ProfileDialogs(rename: rename, delete: delete,
+                                deleteMessage: deleteMessage ?? String(localized: "The game files are removed. Kept saves go to Kept Saves in the data folder with the profile's settings, so you can bring them back later.", bundle: .module),
+                                onRename: onRename, onDelete: onDelete))
+    }
+}
+
+struct ProfileDialogs<Profile: LauncherProfile>: ViewModifier {
+    @Binding var rename: Profile?
+    @Binding var delete: Profile?
+    let deleteMessage: String
+    let onRename: (Profile, String) -> Void
+    let onDelete: (Profile, Bool) -> Void
+    @State private var newName = ""
+
+    func body(content: Content) -> some View {
+        content
+            .alert(Text("Rename Profile", bundle: .module), isPresented: Binding(get: { rename != nil }, set: { if !$0 { rename = nil } })) {
+                TextField(text: $newName) { Text("Name", bundle: .module) }
+                Button { if let profile = rename { onRename(profile, newName) } } label: { Text("Rename", bundle: .module) }
+                    .keyboardShortcut(.defaultAction)
+                Button(role: .cancel) {} label: { Text("Cancel", bundle: .module) }
+            }
+            .onChange(of: rename?.uuid) { newName = rename?.name ?? "" }
+            .confirmationDialog(delete.map { String(localized: "Delete \($0.name)?", bundle: .module) } ?? "",
+                                isPresented: Binding(get: { delete != nil }, set: { if !$0 { delete = nil } })) {
+                Button { if let profile = delete { onDelete(profile, true) } } label: { Text("Delete, Keep Saves", bundle: .module) }
+                    .keyboardShortcut(.defaultAction)
+                Button(role: .destructive) { if let profile = delete { onDelete(profile, false) } } label: {
+                    Text("Delete Profile and Saves", bundle: .module)
+                }
+                Button(role: .cancel) {} label: { Text("Cancel", bundle: .module) }
+            } message: {
+                Text(deleteMessage)
+            }
+    }
+}

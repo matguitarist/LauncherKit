@@ -16,15 +16,26 @@ zOracle Launcher Plus and in GBALauncherKit, which differed only in where each g
   leftovers removed at launch.
 - **ProblemReport**: whether a run failed (Stop never is), crash files, and the report zip with about.txt, never a ROM.
 
-macOS 14 or later. No SwiftUI. Depends on [ArchiveKit](https://github.com/matguitarist/ArchiveKit) and
-[ProcessKit](https://github.com/matguitarist/ProcessKit).
+**LauncherKitUI**, a second product, holds the screens every launcher shares, in English and French:
+
+- **ProfilesTable**: every profile with its version, last played and play time; click selects, double-click plays,
+  the context menu holds the launcher's own actions. A launcher with several games adds a column.
+- **ProfileNotice** and **ProfileMessage**: the bar under the table that says where kept saves went, or what failed.
+- **profileDialogs**: the Rename alert and the Delete dialog (Keep Saves is the default).
+- **GameLogSheet**: one run's log in LogKit's viewer.
+
+macOS 14 or later. LauncherKit has no SwiftUI. Depends on [ArchiveKit](https://github.com/matguitarist/ArchiveKit) and
+[ProcessKit](https://github.com/matguitarist/ProcessKit); LauncherKitUI also on [LogKit](https://github.com/matguitarist/LogKit)
+and [AppShellKit](https://github.com/matguitarist/AppShellKit).
 
 ## Add it to a launcher
 
 ```swift
-.package(url: "https://github.com/matguitarist/LauncherKit", from: "0.1.0"),
+.package(url: "https://github.com/matguitarist/LauncherKit", from: "0.2.0"),
 // in the launcher's Kit target:
 .product(name: "LauncherKit", package: "LauncherKit"),
+// in the app target:
+.product(name: "LauncherKitUI", package: "LauncherKit"),
 ```
 
 ```swift
@@ -42,6 +53,28 @@ let saves = SaveLayout.game.saves(game: gameFolder)
 let zip = try await SaveBackup(.game).backup(saves: saves, into: backupsFolder, profileName: profile.name)
 try await SaveBackup(.game).restore(zip, into: saves)
 try ProfileFiles(.game).duplicate(profileFolder, to: copyFolder)
+```
+
+The screens, with the launcher's SwiftData `Profile` (it needs `uuid`, `name`, `gameVersion`, `lastPlayedAt`
+and `playTime`):
+
+```swift
+import LauncherKitUI
+
+extension Profile: LauncherProfile {}
+
+ProfilesTable(profiles, current: model.currentProfile?.uuid, message: $model.profileMessage,
+              versionTitle: "Egg of Time",
+              select: { model.selection = $0.uuid },
+              play: { model.selection = $0.uuid; model.sidebar = .play }) { profile in
+    ProfileActions(profile: profile)            // the launcher's own menu
+}
+
+content.profileDialogs(rename: $model.renameTarget, delete: $model.deleteTarget,
+                       onRename: { model.rename($0, to: $1) },
+                       onDelete: { model.delete($0, keepSaves: $1) })
+
+GameLogSheet(log: item.log, profileName: item.profileName, parser: GameReport.parser)
 ```
 
 ## Tests

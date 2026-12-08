@@ -11,13 +11,16 @@ Shared rules for how every project is laid out and named:
 
 - `Sources/LauncherKit/` Foundation only: `SaveLayout`, `ProfileName`, `ProfileFiles`, `SaveBackup`,
   `TemporaryROM`, `ProblemReport`.
+- `Sources/LauncherKitUI/` SwiftUI: `ProfilesTable`, `ProfileNotice`, `profileDialogs`, `GameLogSheet`, with their
+  words in `Resources/Localizable.xcstrings`.
 - `Tests/LauncherKitTests/` Swift Testing, with folders and zips in the temporary directory.
 
 ## Rules
 
 - Never copies, zips, uploads or keeps a ROM. A ROM unpacked for a run lives in a private folder and is deleted after.
 - Nothing half-done: a copy, a kept save, a restore either finishes or leaves things as they were.
-- Words the player sees come from the launcher, which has the translations.
+- LauncherKit shows no words. LauncherKitUI's words are its own, with French in its catalog (a test checks); a
+  game's own words (a version column, an empty page) come from the launcher.
 - Add a test for every change. `swift build && swift test` pass with no warnings, then CI on macOS.
 - Release: tag `x.y.z` and push the tag; launchers use `from:`.
 

@@ -6,7 +6,12 @@ Ce que partagent tous mes lanceurs de jeux, quel que soit le moteur : noms de pr
 conservation de ses sauvegardes, sauvegardes zippées, copie temporaire privée d’une ROM et rapport de problème. Chaque
 lanceur dit où vivent ses sauvegardes ; GBALauncherKit s’appuie dessus.
 
-macOS 14 ou plus récent. Sans SwiftUI.
+Un second produit, **LauncherKitUI**, contient les écrans que tous les lanceurs partagent, en anglais et en
+français : le tableau des profils (`ProfilesTable`), la barre qui dit où sont allées les sauvegardes conservées
+(`ProfileNotice`), les dialogues Renommer et Supprimer (`profileDialogs`) et le journal d’une partie dans le
+visualiseur de LogKit (`GameLogSheet`).
+
+macOS 14 ou plus récent. LauncherKit est sans SwiftUI ; LauncherKitUI dépend aussi de LogKit et d’AppShellKit.
 
 ## Licence
 
