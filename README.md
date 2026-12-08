@@ -23,6 +23,10 @@ zOracle Launcher Plus and in GBALauncherKit, which differed only in where each g
 - **ProfileNotice** and **ProfileMessage**: the bar under the table that says where kept saves went, or what failed.
 - **profileDialogs**: the Rename alert and the Delete dialog (Keep Saves is the default).
 - **GameLogSheet**: one run's log in LogKit's viewer.
+- **LauncherWelcome** and **RomDropZone**: the first page, with the dashed card a ROM is dropped on and the check's
+  verdict (`RomVerdict`: green, yellow, red). The launcher keeps its words, file types and buttons.
+- **SaveBackupsSheet**: a profile's backups: back up now, restore one or a zip, show or trash one. A launcher's own
+  buttons, such as Import Save, go in its `extraButtons`.
 
 macOS 14 or later. LauncherKit has no SwiftUI. Depends on [ArchiveKit](https://github.com/matguitarist/ArchiveKit) and
 [ProcessKit](https://github.com/matguitarist/ProcessKit); LauncherKitUI also on [LogKit](https://github.com/matguitarist/LogKit)

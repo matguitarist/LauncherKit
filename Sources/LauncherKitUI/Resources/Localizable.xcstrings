@@ -1,12 +1,52 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Back Up Now": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sauvegarder maintenant"
+          }
+        }
+      }
+    },
+    "Back to Play": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retour à Jouer"
+          }
+        }
+      }
+    },
+    "Back up this profile's saves to keep a copy you can restore. Updates make one first, too.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sauvegardez les parties de ce profil pour garder une copie à restaurer. Les mises à jour en font une aussi avant de commencer."
+          }
+        }
+      }
+    },
     "Cancel": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Annuler"
+          }
+        }
+      }
+    },
+    "Choose your ROM": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir votre ROM"
           }
         }
       }
@@ -111,6 +151,16 @@
         }
       }
     },
+    "Move to Trash": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Placer dans la corbeille"
+          }
+        }
+      }
+    },
     "Name": {
       "localizations": {
         "fr": {
@@ -127,6 +177,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Jamais"
+          }
+        }
+      }
+    },
+    "No Backups": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune copie"
           }
         }
       }
@@ -171,6 +231,16 @@
         }
       }
     },
+    "Quit the game to restore saves": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quittez le jeu pour restaurer les parties"
+          }
+        }
+      }
+    },
     "Rename": {
       "localizations": {
         "fr": {
@@ -191,6 +261,76 @@
         }
       }
     },
+    "Replace this profile's saves with the selected backup": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remplacer les parties de ce profil par la copie choisie"
+          }
+        }
+      }
+    },
+    "Restore": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurer"
+          }
+        }
+      }
+    },
+    "Restore from File…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurer depuis un fichier…"
+          }
+        }
+      }
+    },
+    "Restore saves from a zip, such as a backup from another Mac": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurer des parties depuis un zip, comme une copie venue d’un autre Mac"
+          }
+        }
+      }
+    },
+    "Restore these saves?": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurer ces parties ?"
+          }
+        }
+      }
+    },
+    "Restore…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurer…"
+          }
+        }
+      }
+    },
+    "Saves of %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parties de « %@ »"
+          }
+        }
+      }
+    },
     "Show in Finder": {
       "localizations": {
         "fr": {
@@ -207,6 +347,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Afficher le fichier journal dans le Finder"
+          }
+        }
+      }
+    },
+    "The current saves of %@ are replaced. They're backed up first, so you can go back.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les parties actuelles de « %@ » sont remplacées. Une copie est faite d’abord, pour pouvoir revenir en arrière."
           }
         }
       }
@@ -247,6 +397,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Version"
+          }
+        }
+      }
+    },
+    "Zip this profile's saves (⌘B)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zipper les parties de ce profil (⌘B)"
           }
         }
       }
