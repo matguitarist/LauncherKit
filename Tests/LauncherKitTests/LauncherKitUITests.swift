@@ -1,8 +1,9 @@
 import Foundation
+import SwiftUI
 import Testing
 @testable import LauncherKitUI
 
-@Suite struct LauncherKitUITests {
+@MainActor @Suite struct LauncherKitUITests {
     /// Every literal the screens show has its French in the kit's catalog.
     @Test func everyStringHasFrench() throws {
         let sources = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -24,6 +25,38 @@ import Testing
         }
         #expect(seen > 20, "found only \(seen) strings: the pattern no longer matches")
         #expect(missing.isEmpty, "no French for: \(missing)")
+    }
+
+    final class Profile: LauncherProfile {
+        let uuid = UUID()
+        var name: String
+        var gameVersion = "1.0"
+        var lastPlayedAt: Date?
+        var playTime = 0.0
+        init(_ name: String) { self.name = name }
+    }
+
+    /// The table's selection follows the profile on the Play page, also when it changes after the table appeared.
+    @Test func theSelectionFollowsTheCurrentProfile() {
+        let a = Profile("A"), b = Profile("B")
+        typealias Table = ProfilesTable<Profile, EmptyView>
+        #expect(Table.selection(current: b.uuid, in: [a, b]) == b.id)
+        #expect(Table.selection(current: UUID(), in: [a, b]) == nil)
+        #expect(Table.selection(current: nil, in: [a, b]) == nil)
+    }
+
+    /// Rename gives the launcher a clean name: no spaces around it, and never an empty one.
+    @Test func aRenamedProfileGetsACleanName() {
+        let profile = Profile("Run")
+        #expect(ProfileDialogs<Profile>.cleanName("  My   Run \n", for: profile) == "My Run")
+        #expect(ProfileDialogs<Profile>.cleanName("   ", for: profile) == "Run")
+    }
+
+    /// The log sheet's viewer reads the log it's given, and a new one when the log changes.
+    @Test func theLogViewerFollowsTheLog() {
+        let one = URL(filePath: "/tmp/one.log"), two = URL(filePath: "/tmp/two.log")
+        #expect(GameLogSheet.makeViewer(for: one, parser: GameLog.Parser()).fileURL == one)
+        #expect(GameLogSheet.makeViewer(for: two, parser: GameLog.Parser()).fileURL == two)
     }
 
     @Test func playTime() {

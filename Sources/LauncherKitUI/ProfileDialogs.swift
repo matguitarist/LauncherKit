@@ -2,7 +2,8 @@ import SwiftUI
 
 public extension View {
     /// Rename and Delete ask here, so the menu bar and the Profiles page share them. Set `rename` or `delete` to a
-    /// profile to ask; `onDelete`'s Bool is Keep Saves, the default answer.
+    /// profile to ask; `onDelete`'s Bool is Keep Saves, the default answer. `onRename` gets the name cleaned with
+    /// `ProfileName.clean`: trimmed, and the old name when the field was left empty.
     func profileDialogs<Profile: LauncherProfile>(rename: Binding<Profile?>, delete: Binding<Profile?>,
                                                   deleteMessage: String? = nil,
                                                   onRename: @escaping (Profile, String) -> Void,
@@ -21,11 +22,16 @@ struct ProfileDialogs<Profile: LauncherProfile>: ViewModifier {
     let onDelete: (Profile, Bool) -> Void
     @State private var newName = ""
 
+    /// The typed name, trimmed with runs of spaces collapsed; the profile's own name when nothing is left.
+    static func cleanName(_ typed: String, for profile: Profile) -> String {
+        ProfileName.clean(typed, fallback: profile.name)
+    }
+
     func body(content: Content) -> some View {
         content
             .alert(Text("Rename Profile", bundle: .module), isPresented: Binding(get: { rename != nil }, set: { if !$0 { rename = nil } })) {
                 TextField(text: $newName) { Text("Name", bundle: .module) }
-                Button { if let profile = rename { onRename(profile, newName) } } label: { Text("Rename", bundle: .module) }
+                Button { if let profile = rename { onRename(profile, Self.cleanName(newName, for: profile)) } } label: { Text("Rename", bundle: .module) }
                     .keyboardShortcut(.defaultAction)
                 Button(role: .cancel) {} label: { Text("Cancel", bundle: .module) }
             }

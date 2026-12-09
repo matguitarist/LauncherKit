@@ -58,7 +58,8 @@ public struct ProfilesTable<Profile: LauncherProfile, Actions: View>: View {
             .onChange(of: selected) { _, id in
                 if let profile = profiles.first(where: { $0.id == id }) { select(profile) }
             }
-            .onAppear { selected = profiles.first { $0.uuid == current }?.id }
+            // The Play page's profile, when the table appears and whenever it changes (a new or deleted profile).
+            .onChange(of: current, initial: true) { selected = Self.selection(current: current, in: profiles) }
             .overlay {
                 if profiles.isEmpty {
                     ContentUnavailableView {
@@ -99,6 +100,11 @@ public struct ProfilesTable<Profile: LauncherProfile, Actions: View>: View {
                     .width(min: 72, ideal: 108)
             }
         }
+    }
+
+    /// The row to select for the Play page's profile, nil when it isn't in the table.
+    static func selection(current: UUID?, in profiles: [Profile]) -> Profile.ID? {
+        profiles.first { $0.uuid == current }?.id
     }
 
     private func nameCell(_ profile: Profile) -> some View {

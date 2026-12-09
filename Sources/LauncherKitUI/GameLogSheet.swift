@@ -1,25 +1,34 @@
 import AppKit
 import AppShellKit
+import LauncherKit
 import LogKitUI
 import SwiftUI
 
 /// The game's own log of one run, in LogKit's viewer: levels, sources, search with ⌘F. A sheet: a short look, then
 /// back to Play.
 ///
-///     .sheet(item: $model.logSheet) { GameLogSheet(log: $0.log, profileName: $0.profileName, parser: GameReport.parser) }
+///     .sheet(item: $model.logSheet) { GameLogSheet(log: $0.log, profileName: $0.profileName) }
 public struct GameLogSheet: View {
     @Environment(\.dismiss) private var dismiss
     let log: URL
     let profileName: String
-    @State private var viewer: LogViewerModel
+    let parser: any LogParser
+    /// Made once for each log, not each time SwiftUI makes the view again, so the viewer keeps its filters.
+    @State private var viewer: LogViewerModel?
 
-    public init(log: URL, profileName: String, parser: any LogParser) {
+    /// `parser` reads the game's lines; `GameLog.Parser()` suits a recomp's "[host +0.083s] …" log.
+    public init(log: URL, profileName: String, parser: any LogParser = GameLog.Parser()) {
         self.log = log
         self.profileName = profileName
-        _viewer = State(initialValue: LogViewerModel(file: LogFileSource(
+        self.parser = parser
+    }
+
+    /// The viewer for one log file.
+    static func makeViewer(for log: URL, parser: any LogParser) -> LogViewerModel {
+        LogViewerModel(file: LogFileSource(
             files: [.init(String(localized: "Game Log", bundle: .module), url: log)],
             folder: log.deletingLastPathComponent(),
-            parser: parser)))
+            parser: parser))
     }
 
     public var body: some View {
@@ -31,10 +40,11 @@ public struct GameLogSheet: View {
                     } description: {
                         Text("It stopped before writing anything.", bundle: .module)
                     }
-                } else {
+                } else if let viewer {
                     LogViewer(model: viewer, options: options)
                 }
             }
+            .onChange(of: log, initial: true) { viewer = Self.makeViewer(for: log, parser: parser) }
             .navigationTitle(String(localized: "Log — \(profileName)", bundle: .module))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

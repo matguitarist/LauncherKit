@@ -1,5 +1,32 @@
 # Fix log
 
+## 2026-12-09 The game log sheet built its viewer again on every redraw
+
+Symptom: `GameLogSheet` made a new `LogViewerModel` each time SwiftUI rebuilt the view, then threw it away; a sheet
+shown again for another log could keep the first log's viewer.
+Cause: `init` passed a new model to `State(initialValue:)`, which is evaluated on every init and kept only the first
+time, whatever `log` is later.
+Fix: the viewer is an optional `@State`, made by `GameLogSheet.makeViewer` in `onChange(of: log, initial: true)`;
+`parser` defaults to `GameLog.Parser()`.
+Rule: never build a reference-type model in a view's `init` for `@State`; make it once in `onChange(initial:)` or
+`task(id:)` keyed on the input it depends on.
+
+## 2026-12-09 Rename could give a profile an empty name
+
+Symptom: renaming a profile to "   " or " Run  " passed the text as typed to the launcher, so a profile could end up
+with a blank name or stray spaces.
+Cause: `profileDialogs` handed `onRename` the field's raw text.
+Fix: `ProfileDialogs.cleanName` runs `ProfileName.clean` with the old name as the fallback before `onRename`.
+Rule: clean text a person typed where the shared dialog takes it, so every caller gets the same rules.
+
+## 2026-12-09 The Profiles table didn't follow the profile on the Play page
+
+Symptom: after a new profile was made or the Play page switched profiles, the Profiles table still highlighted the
+old one.
+Cause: `ProfilesTable` set its selection from `current` only in `onAppear`.
+Fix: `onChange(of: current, initial: true)` sets it through `ProfilesTable.selection(current:in:)`.
+Rule: view state seeded from an input follows that input with `onChange(of:initial: true)`, never `onAppear` alone.
+
 ## 2026-12-09 Cleaning up leftover ROMs could delete a folder named "rom-…"
 
 Symptom: at launch, `TemporaryROM.removeLeftovers` deleted any file or folder in its root whose name began with
