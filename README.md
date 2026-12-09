@@ -15,25 +15,34 @@ zOracle Launcher Plus and in GBALauncherKit, which differed only in where each g
   restored only when complete, all or none: a restore that fails changes no save. Only saves go in, never a ROM
   beside them.
 - **TemporaryROM**: a ROM unpacked for one run in a private folder (700, file 600), deleted when the game quits,
-  leftovers removed at launch.
+  leftovers removed at launch. Give it a dedicated folder: `removeLeftovers` deletes only folders named "rom-" and a
+  UUID, so a "rom-hacks" folder is never touched.
 - **ProblemReport**: whether a run failed (Stop never is), crash files, and the report zip with about.txt, never a ROM.
   `makeZip` is async (`makeZipSync` blocks); files with the same name, or one called about.txt, go in as "name 2".
+  The zip itself leaves out ROMs and archives (`standardExcluded`), whatever files it's given.
+- **GameLog**: a recomp's log for LogKit's viewer: "[host +0.083s] …" gives the source and time, lines without one
+  take the last time, error and warning words set the level (a game can pass its own). A time like "+infs" is left out
+  instead of crashing.
+- **IniFile**: edits a game's .ini file, changing only the keys it sets and keeping every other line, comment and line
+  ending; `key = value` or `key=value`, keys padded to a width, the last line of a key wins. `write(to:unlessSameAs:)`
+  leaves an untouched file's date alone.
 
 **LauncherKitUI**, a second product, holds the screens every launcher shares, in English and French:
 
 - **ProfilesTable**: every profile with its version, last played and play time; click selects, double-click plays,
-  the context menu holds the launcher's own actions. A launcher with several games adds a column.
+  the context menu holds the launcher's own actions. The selection follows `current`, the Play page's profile. A launcher with several games adds a column.
 - **ProfileNotice** and **ProfileMessage**: the bar under the table that says where kept saves went, or what failed.
-- **profileDialogs**: the Rename alert and the Delete dialog (Keep Saves is the default).
-- **GameLogSheet**: one run's log in LogKit's viewer.
+- **profileDialogs**: the Rename alert (the new name cleaned with `ProfileName.clean`) and the Delete dialog (Keep
+  Saves is the default).
+- **GameLogSheet**: one run's log in LogKit's viewer, read with `GameLog.Parser()` unless the launcher passes its own.
 - **LauncherWelcome** and **RomDropZone**: the first page, with the dashed card a ROM is dropped on and the check's
   verdict (`RomVerdict`: green, yellow, red). The launcher keeps its words, file types and buttons.
 - **SaveBackupsSheet**: a profile's backups: back up now, restore one or a zip, show or trash one. A launcher's own
   buttons, such as Import Save, go in its `extraButtons`.
 
-macOS 14 or later. LauncherKit has no SwiftUI. Depends on [ArchiveKit](https://github.com/matguitarist/ArchiveKit) and
-[ProcessKit](https://github.com/matguitarist/ProcessKit); LauncherKitUI also on [LogKit](https://github.com/matguitarist/LogKit)
-and [AppShellKit](https://github.com/matguitarist/AppShellKit).
+macOS 14 or later. LauncherKit has no SwiftUI. Depends on [ArchiveKit](https://github.com/matguitarist/ArchiveKit),
+[ProcessKit](https://github.com/matguitarist/ProcessKit) and [LogKit](https://github.com/matguitarist/LogKit);
+LauncherKitUI also on LogKitUI and [AppShellKit](https://github.com/matguitarist/AppShellKit).
 
 ## Add it to a launcher
 
@@ -82,8 +91,16 @@ content.profileDialogs(rename: $model.renameTarget, delete: $model.deleteTarget,
                        onRename: { model.rename($0, to: $1) },
                        onDelete: { model.delete($0, keepSaves: $1) })
 
-GameLogSheet(log: item.log, profileName: item.profileName, parser: GameReport.parser)
+GameLogSheet(log: item.log, profileName: item.profileName)    // GameLog.Parser() by default
+
+var config = IniFile.read(game.appending(path: "config.ini"))
+config.set("Fullscreen", to: "1", in: "Graphics")
+try config.write(to: game.appending(path: "config.ini"), unlessSameAs: nil)
 ```
+
+## Fixes
+
+Each fix and the rule it teaches: [docs/FIXLOG.md](docs/FIXLOG.md).
 
 ## Tests
 

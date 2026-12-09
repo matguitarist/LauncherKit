@@ -9,8 +9,8 @@ Shared rules for how every project is laid out and named:
 
 ## Layout
 
-- `Sources/LauncherKit/` Foundation only: `SaveLayout`, `ProfileName`, `ProfileFiles`, `SaveBackup`,
-  `TemporaryROM`, `ProblemReport`.
+- `Sources/LauncherKit/` Foundation and LogKit only (no SwiftUI): `SaveLayout`, `ProfileName`, `ProfileFiles`,
+  `SaveBackup`, `TemporaryROM`, `ProblemReport`, `GameLog` (a recomp's log for LogKit), `IniFile`.
 - `Sources/LauncherKitUI/` SwiftUI: `ProfilesTable`, `ProfileNotice`, `profileDialogs`, `GameLogSheet`, `LauncherWelcome`,
   `RomDropZone`, `SaveBackupsSheet`, with their
   words in `Resources/Localizable.xcstrings`.
@@ -23,7 +23,10 @@ Shared rules for how every project is laid out and named:
 - LauncherKit shows no words. LauncherKitUI's words are its own, with French in its catalog (a test checks); a
   game's own words (a version column, an empty page) come from the launcher.
 - Add a test for every change. `swift build && swift test` pass with no warnings, then CI on macOS.
-- Release: tag `x.y.z` and push the tag; launchers use `from:`.
+- Release: tag `x.y.z` and push the tag; launchers use `from:`. GBALauncherKit builds on it: tag LauncherKit first,
+  then raise GBALauncherKit's `from:`.
+- `AGENTS.md` is a symlink to this file: edit CLAUDE.md only.
+- Bugs fixed and their rules: `docs/FIXLOG.md`, newest first.
 
 ## Git
 
