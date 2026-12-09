@@ -52,7 +52,7 @@ struct ProblemReportTests {
         #expect(ProblemReport().crashFiles(in: game) == ["crash_report_1.json", "crash_minidump_2.dmp"])
     }
 
-    @Test func aReportZipsTheFilesButNeverARom() throws {
+    @Test func aReportZipsTheFilesButNeverARom() async throws {
         let root = try makeFolder()
         defer { try? FileManager.default.removeItem(at: root) }
         let log = root.appending(path: "logs/session.log"), rom = root.appending(path: "game.GBA")
@@ -60,8 +60,8 @@ struct ProblemReportTests {
         try put("rom", at: rom)
         let date = Date(timeIntervalSince1970: 0)
         let report = ProblemReport()
-        let zip = try report.makeZip(files: [log, rom], about: "Mac", in: root, game: "Fusion", date: date)
-        let again = try report.makeZip(files: [log], about: "Mac", in: root, game: "Fusion", date: date)
+        let zip = try await report.makeZip(files: [log, rom], about: "Mac", in: root, game: "Fusion", date: date)
+        let again = try await report.makeZip(files: [log], about: "Mac", in: root, game: "Fusion", date: date)
         #expect(again.lastPathComponent.hasSuffix(" 2.zip"))
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/zipinfo")
@@ -74,13 +74,58 @@ struct ProblemReportTests {
         #expect(listing.split(separator: "\n").sorted() == ["about.txt", "session.log"])
     }
 
+    @Test func filesWithTheSameNameAllGoIn() async throws {
+        let root = try makeFolder()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let one = root.appending(path: "logs/a/session.log"), two = root.appending(path: "logs/b/session.log")
+        let about = root.appending(path: "game/about.txt")
+        try put("one", at: one)
+        try put("two", at: two)
+        try put("the game's own", at: about)
+        let zip = try await ProblemReport().makeZip(files: [one, two, about], about: "Mac", in: root, game: "Fusion")
+        #expect(try zipListing(zip) == ["about 2.txt", "about.txt", "session 2.log", "session.log"])
+        #expect(try zipEntry("about.txt", in: zip) == "Mac")
+        #expect(try zipEntry("about 2.txt", in: zip) == "the game's own")
+        #expect(try zipEntry("session 2.log", in: zip) == "two")
+    }
+
+    @Test func theSyncTwinMakesTheSameZip() throws {
+        let root = try makeFolder()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let log = root.appending(path: "a/session.log"), other = root.appending(path: "b/session.log")
+        try put("log", at: log)
+        try put("other", at: other)
+        let zip = try ProblemReport().makeZipSync(files: [log, other], about: "Mac", in: root, game: "Fusion")
+        #expect(try zipListing(zip) == ["about.txt", "session 2.log", "session.log"])
+    }
+
+    func zipListing(_ zip: URL) throws -> [String] {
+        try tool("/usr/bin/zipinfo", ["-1", zip.path]).split(separator: "\n").map(String.init).sorted()
+    }
+
+    func zipEntry(_ name: String, in zip: URL) throws -> String {
+        try tool("/usr/bin/unzip", ["-p", zip.path, name])
+    }
+
+    func tool(_ path: String, _ arguments: [String]) throws -> String {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: path)
+        process.arguments = arguments
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        try process.run()
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        return String(decoding: data, as: UTF8.self)
+    }
+
     @Test func onlyRomsIsNothingToReport() throws {
         let root = try makeFolder()
         defer { try? FileManager.default.removeItem(at: root) }
         let rom = root.appending(path: "game.zip")
         try put("rom", at: rom)
         #expect(throws: ProblemReport.Failure.nothingToReport) {
-            try ProblemReport().makeZip(files: [rom], about: "", in: root, game: "X")
+            try ProblemReport().makeZipSync(files: [rom], about: "", in: root, game: "X")
         }
     }
 }

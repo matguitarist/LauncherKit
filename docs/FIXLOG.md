@@ -1,5 +1,15 @@
 # Fix log
 
+## 2026-12-09 A problem report with two logs of the same name failed
+
+Symptom: "Make Report" failed (`ProblemReport.Failure.zipFailed`) when two files had the same name in different
+folders, or the game had a file called about.txt.
+Cause: `makeZip` passed the player's files straight to `zip -j`, which drops folder names and refuses two
+entries with the same name.
+Fix: `makeZip` stages about.txt and each file under a unique name ("session 2.log") and zips the staging folder;
+it is async now, through `Shell.run`, with `makeZipSync` beside it.
+Rule: before flattening paths into one folder or archive, give every item a unique name, compared without case.
+
 ## 2026-12-09 A restore that failed partway lost a save
 
 Symptom: restoring a backup with `.matching` saves threw, and a save that was in the folder before was gone.

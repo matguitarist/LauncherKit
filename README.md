@@ -17,6 +17,7 @@ zOracle Launcher Plus and in GBALauncherKit, which differed only in where each g
 - **TemporaryROM**: a ROM unpacked for one run in a private folder (700, file 600), deleted when the game quits,
   leftovers removed at launch.
 - **ProblemReport**: whether a run failed (Stop never is), crash files, and the report zip with about.txt, never a ROM.
+  `makeZip` is async (`makeZipSync` blocks); files with the same name, or one called about.txt, go in as "name 2".
 
 **LauncherKitUI**, a second product, holds the screens every launcher shares, in English and French:
 

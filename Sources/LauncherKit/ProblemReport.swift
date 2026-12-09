@@ -48,8 +48,39 @@ public struct ProblemReport: Sendable {
     }
 
     /// Zips `files` (those it may include) with `about` as about.txt into `folder`, named
-    /// "<game> report <date>.zip", then " 2", " 3" when taken.
+    /// "<game> report <date>.zip", then " 2", " 3" when taken. The files sit side by side at the root of the zip,
+    /// without the player's folder names; two with the same name (or one called about.txt) become "name 2.ext".
+    public func makeZip(files: [URL], about: String, in folder: URL, game: String, date: Date = .now) async throws(Failure) -> URL {
+        let work = try prepare(files: files, about: about, in: folder, game: game, date: date)
+        defer { try? FileManager.default.removeItem(at: work.staging) }
+        let output = try? await Shell.run("/usr/bin/zip", work.arguments, options: Self.zipOptions)
+        return try finish(work, succeeded: output?.succeeded == true)
+    }
+
+    /// `makeZip` for code that can't wait: blocks the thread until zip is done.
+    public func makeZipSync(files: [URL], about: String, in folder: URL, game: String, date: Date = .now) throws(Failure) -> URL {
+        let work = try prepare(files: files, about: about, in: folder, game: game, date: date)
+        defer { try? FileManager.default.removeItem(at: work.staging) }
+        let output = try? Shell.runSync("/usr/bin/zip", work.arguments, options: Self.zipOptions)
+        return try finish(work, succeeded: output?.succeeded == true)
+    }
+
+    /// The blocking `makeZip` of 0.3.0, kept so a launcher calling it from synchronous code still builds.
+    @available(*, deprecated, renamed: "makeZipSync(files:about:in:game:date:)")
     public func makeZip(files: [URL], about: String, in folder: URL, game: String, date: Date = .now) throws(Failure) -> URL {
+        try makeZipSync(files: files, about: about, in: folder, game: game, date: date)
+    }
+
+    private static let zipOptions = Shell.Options(stdout: .discard, stderr: .discard)
+
+    private struct Work {
+        var zip: URL
+        var staging: URL
+        var arguments: [String]
+    }
+
+    /// Picks the zip's name and stages about.txt and the files under unique names (APFS clones where it can).
+    private func prepare(files: [URL], about: String, in folder: URL, game: String, date: Date) throws(Failure) -> Work {
         let fm = FileManager.default
         let files = files.filter(mayInclude)
         guard !files.isEmpty else { throw .nothingToReport }
@@ -62,21 +93,44 @@ public struct ProblemReport: Sendable {
             number += 1
         }
         let staging = fm.temporaryDirectory.appending(path: "report-\(UUID())", directoryHint: .isDirectory)
-        defer { try? fm.removeItem(at: staging) }
-        let aboutFile = staging.appending(path: "about.txt")
         do {
             try fm.createDirectory(at: staging, withIntermediateDirectories: true)
-            try Data(about.utf8).write(to: aboutFile)
-        } catch { throw .zipFailed }
-        // -j: the files side by side, without the player's folder names. -q quiet.
-        do {
-            let output = try Shell.runSync("/usr/bin/zip", ["-q", "-j", zip.path, aboutFile.path] + files.map(\.path),
-                                           options: Shell.Options(stdout: .discard, stderr: .discard))
-            guard output.succeeded else { throw Failure.zipFailed }
+            var taken: Set<String> = ["about.txt"]
+            var staged = [staging.appending(path: "about.txt")]
+            try Data(about.utf8).write(to: staged[0])
+            for file in files {
+                let name = Self.uniqueName(file.lastPathComponent, taken: &taken)
+                let copy = staging.appending(path: name)
+                try fm.copyItem(at: file, to: copy)
+                staged.append(copy)
+            }
+            // -j: the staged files side by side. -q quiet.
+            return Work(zip: zip, staging: staging, arguments: ["-q", "-j", zip.path] + staged.map(\.path))
         } catch {
-            try? fm.removeItem(at: zip)
+            try? fm.removeItem(at: staging)
             throw .zipFailed
         }
-        return zip
+    }
+
+    private func finish(_ work: Work, succeeded: Bool) throws(Failure) -> URL {
+        guard succeeded else {
+            try? FileManager.default.removeItem(at: work.zip)
+            throw .zipFailed
+        }
+        return work.zip
+    }
+
+    /// "session.log", then "session 2.log", "session 3.log"; compared without case, as APFS and zip readers do.
+    static func uniqueName(_ name: String, taken: inout Set<String>) -> String {
+        let ext = (name as NSString).pathExtension
+        let stem = (name as NSString).deletingPathExtension
+        var candidate = name
+        var number = 2
+        while taken.contains(candidate.lowercased()) {
+            candidate = ext.isEmpty ? "\(stem) \(number)" : "\(stem) \(number).\(ext)"
+            number += 1
+        }
+        taken.insert(candidate.lowercased())
+        return candidate
     }
 }
