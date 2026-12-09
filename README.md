@@ -47,7 +47,7 @@ LauncherKitUI also on LogKitUI and [AppShellKit](https://github.com/matguitarist
 ## Add it to a launcher
 
 ```swift
-.package(url: "https://github.com/matguitarist/LauncherKit", from: "0.3.0"),
+.package(url: "https://github.com/matguitarist/LauncherKit", from: "0.4.0"),
 // in the launcher's Kit target:
 .product(name: "LauncherKit", package: "LauncherKit"),
 // in the app target:
