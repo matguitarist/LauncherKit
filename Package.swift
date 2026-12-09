@@ -21,7 +21,8 @@ let package = Package(
     ],
     targets: [
         .target(name: "LauncherKit", dependencies: [.product(name: "ArchiveKit", package: "ArchiveKit"),
-                                                    .product(name: "ProcessKit", package: "ProcessKit")]),
+                                                    .product(name: "ProcessKit", package: "ProcessKit"),
+                                                    .product(name: "LogKit", package: "LogKit")]),
         .target(name: "LauncherKitUI", dependencies: ["LauncherKit",
                                                       .product(name: "LogKitUI", package: "LogKit"),
                                                       .product(name: "AppShellKit", package: "AppShellKit")],
