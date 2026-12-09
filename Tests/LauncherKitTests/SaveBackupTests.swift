@@ -68,6 +68,49 @@ struct SaveBackupTests {
         }
     }
 
+    @Test func aRestoreThatFailsChangesNoSave() async throws {
+        let root = try makeFolder()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let saves = root.appending(path: "rom"), backups = root.appending(path: "backups")
+        try put("a then", at: saves.appending(path: "a.srm"))
+        try put("b then", at: saves.appending(path: "b.srm"))
+        let backup = SaveBackup(srm)
+        let zip = try await backup.backup(saves: saves, into: backups, profileName: "SM")
+        // b.srm comes out of the zip unreadable, so copying it fails after a.srm went in.
+        try unreadable(entry: "b.srm", in: zip)
+        try put("a now", at: saves.appending(path: "a.srm"))
+        try put("b now", at: saves.appending(path: "b.srm"))
+        await #expect(throws: SaveBackup.Failure.self) { try await backup.restore(zip, into: saves) }
+        #expect(read(saves.appending(path: "a.srm")) == "a now")
+        #expect(read(saves.appending(path: "b.srm")) == "b now")
+        #expect(names(saves) == ["a.srm", "b.srm"])
+        // No hidden copy left behind either.
+        #expect(try FileManager.default.contentsOfDirectory(atPath: saves.path).sorted() == ["a.srm", "b.srm"])
+    }
+
+    /// Makes an entry unreadable (mode 200) in the zip's central directory.
+    func unreadable(entry: String, in zip: URL) throws {
+        var data = try Data(contentsOf: zip)
+        let signature = Data([0x50, 0x4B, 0x01, 0x02])
+        var start = data.startIndex
+        var patched = false
+        while let found = data.range(of: signature, in: start..<data.endIndex) {
+            let at = found.lowerBound
+            let nameLength = Int(data[at + 28]) | Int(data[at + 29]) << 8
+            let name = String(decoding: data[(at + 46)..<(at + 46 + nameLength)], as: UTF8.self)
+            if name == entry {
+                // External attributes at 38: the Unix mode in the high 16 bits, a regular file the owner can only
+                // write (ditto reads a mode of 0 as none given).
+                let mode: UInt32 = 0o100200 << 16
+                for i in 0..<4 { data[at + 38 + i] = UInt8((mode >> (8 * UInt32(i))) & 0xFF) }
+                patched = true
+            }
+            start = found.upperBound
+        }
+        #expect(patched)
+        try data.write(to: zip)
+    }
+
     func zipListing(_ zip: URL) async throws -> [String] {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/zipinfo")

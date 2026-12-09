@@ -83,16 +83,52 @@ public struct SaveBackup: Sendable {
                 defer { try? fm.removeItem(at: staging) }
                 try await backups.restore(backup, into: staging, accept: accept)
                 try fm.createDirectory(at: saves, withIntermediateDirectories: true)
-                for name in layout.saveNames(in: staging) {
-                    let target = saves.appending(path: name)
-                    if (try? fm.attributesOfItem(atPath: target.path)) != nil { try fm.removeItem(at: target) }
-                    try fm.copyItem(at: staging.appending(path: name), to: target)
-                }
+                try Self.replace(layout.saveNames(in: staging), in: saves, from: staging)
             }
         } catch ArchiveError.notABackup, ArchiveError.unsafeEntry {
             throw .notABackup
         } catch {
             throw .failed("\(error)")
         }
+    }
+
+    /// Puts `names` from `source` into `saves`, all or none. Each is copied beside its target under a hidden
+    /// name first, so a copy that fails changes no save; then each replaces its target, the one it replaced kept
+    /// until all are in, so a failure there puts every save back.
+    static func replace(_ names: [String], in saves: URL, from source: URL) throws {
+        let fm = FileManager.default
+        let tag = UUID().uuidString
+        var copies: [(name: String, copy: URL)] = []
+        var done: [(target: URL, replaced: URL?)] = []
+        do {
+            for name in names {
+                let copy = saves.appending(path: ".\(name).restoring-\(tag)")
+                try fm.copyItem(at: source.appending(path: name), to: copy)
+                copies.append((name, copy))
+            }
+            for (name, copy) in copies {
+                let target = saves.appending(path: name)
+                if (try? fm.attributesOfItem(atPath: target.path)) != nil {
+                    let replacedName = ".\(name).replaced-\(tag)"
+                    _ = try fm.replaceItemAt(target, withItemAt: copy, backupItemName: replacedName,
+                                             options: .withoutDeletingBackupItem)
+                    done.append((target, saves.appending(path: replacedName)))
+                } else {
+                    try fm.moveItem(at: copy, to: target)
+                    done.append((target, nil))
+                }
+            }
+        } catch {
+            for (target, replaced) in done.reversed() {
+                if let replaced {
+                    _ = try? fm.replaceItemAt(target, withItemAt: replaced)
+                } else {
+                    try? fm.removeItem(at: target)
+                }
+            }
+            for (_, copy) in copies { try? fm.removeItem(at: copy) }
+            throw error
+        }
+        for case (_, let replaced?) in done { try? fm.removeItem(at: replaced) }
     }
 }

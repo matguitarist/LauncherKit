@@ -12,7 +12,8 @@ zOracle Launcher Plus and in GBALauncherKit, which differed only in where each g
   and settings when it's deleted, in a new folder: a dated name taken the same minute becomes "… 2", and
   `keepSaves` returns the folder it used. Nothing half-done is left on failure, so there is nothing to clean up.
 - **SaveBackup**: zipped saves through ArchiveKit's `BackupFolder`, named "<profile> – 2026-11-22 14-05.zip",
-  restored only when complete. Only saves go in, never a ROM beside them.
+  restored only when complete, all or none: a restore that fails changes no save. Only saves go in, never a ROM
+  beside them.
 - **TemporaryROM**: a ROM unpacked for one run in a private folder (700, file 600), deleted when the game quits,
   leftovers removed at launch.
 - **ProblemReport**: whether a run failed (Stop never is), crash files, and the report zip with about.txt, never a ROM.
