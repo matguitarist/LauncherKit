@@ -38,7 +38,7 @@ and [AppShellKit](https://github.com/matguitarist/AppShellKit).
 ## Add it to a launcher
 
 ```swift
-.package(url: "https://github.com/matguitarist/LauncherKit", from: "0.2.0"),
+.package(url: "https://github.com/matguitarist/LauncherKit", from: "0.3.0"),
 // in the launcher's Kit target:
 .product(name: "LauncherKit", package: "LauncherKit"),
 // in the app target:

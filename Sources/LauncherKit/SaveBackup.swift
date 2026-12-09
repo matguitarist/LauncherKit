@@ -20,8 +20,9 @@ public struct SaveBackup: Sendable {
         self.layout = layout
     }
 
-    /// The backups of one profile. A restore deletes the saves it replaces: the app backs them up first
-    /// ("before restore").
+    /// ArchiveKit's view of one profile's backups folder. With `.delete`, a pruned or deleted backup, and the save
+    /// folder a `.wholeFolder` restore replaces, are deleted rather than moved to the Trash: the app backs the saves
+    /// up first ("before restore").
     func folder(_ url: URL) -> BackupFolder {
         BackupFolder(root: url, disposal: .delete)
     }
