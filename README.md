@@ -9,7 +9,8 @@ zOracle Launcher Plus and in GBALauncherKit, which differed only in where each g
   folder, or only `.srm`, `.sav`…), its settings files, and what a profile copy leaves out.
 - **ProfileName**: clean names, "Copy", "Copy 2", and dated names safe as file names.
 - **ProfileFiles**: copy a profile (a ROM or its link never copied), know whether it has saves, keep its saves
-  and settings when it's deleted. Nothing half-done is left on failure.
+  and settings when it's deleted, in a new folder: a dated name taken the same minute becomes "… 2", and
+  `keepSaves` returns the folder it used. Nothing half-done is left on failure, so there is nothing to clean up.
 - **SaveBackup**: zipped saves through ArchiveKit's `BackupFolder`, named "<profile> – 2026-11-22 14-05.zip",
   restored only when complete. Only saves go in, never a ROM beside them.
 - **TemporaryROM**: a ROM unpacked for one run in a private folder (700, file 600), deleted when the game quits,
@@ -57,6 +58,7 @@ let saves = SaveLayout.game.saves(game: gameFolder)
 let zip = try await SaveBackup(.game).backup(saves: saves, into: backupsFolder, profileName: profile.name)
 try await SaveBackup(.game).restore(zip, into: saves)
 try ProfileFiles(.game).duplicate(profileFolder, to: copyFolder)
+let kept = try ProfileFiles(.game).keepSaves(game: gameFolder, in: keptFolder) // keptFolder, or "… 2" when taken
 ```
 
 The screens, with the launcher's SwiftData `Profile` (it needs `uuid`, `name`, `gameVersion`, `lastPlayedAt`

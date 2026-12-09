@@ -41,13 +41,16 @@ public struct ProfileFiles: Sendable {
         !layout.saveNames(in: layout.saves(game: game)).isEmpty
     }
 
-    /// Moves the game's saves into `kept` (`kept/<folder>/`) and copies the settings beside them. On failure
-    /// `kept` is removed and the saves are where they were.
-    public func keepSaves(game: URL, in kept: URL) throws {
+    /// Moves the game's saves into a new folder at `kept` (`kept/<folder>/`) and copies the settings beside them,
+    /// and returns that folder. A folder already at `kept` (saves kept the same minute) is never touched: the
+    /// saves go into "kept 2", "kept 3" instead. On failure the new folder is removed and the saves are where they
+    /// were, so the caller has nothing to clean up.
+    @discardableResult
+    public func keepSaves(game: URL, in kept: URL) throws -> URL {
         let fm = FileManager.default
         let saves = layout.saves(game: game)
+        let kept = try Self.makeNewFolder(at: kept)
         let keptSaves = kept.appending(path: layout.folder, directoryHint: .isDirectory)
-        try fm.createDirectory(at: kept, withIntermediateDirectories: true)
         var moved: [String] = []
         do {
             for path in layout.settings where fm.fileExists(atPath: game.appending(path: path).path) {
@@ -74,8 +77,30 @@ public struct ProfileFiles: Sendable {
             if case .wholeFolder = layout.files, !fm.fileExists(atPath: saves.path), fm.fileExists(atPath: keptSaves.path) {
                 try? fm.moveItem(at: keptSaves, to: saves)
             }
+            // The folder is the one made above, never one that was there.
             try? fm.removeItem(at: kept)
             throw error
+        }
+        return kept
+    }
+
+    /// Makes `url`, or "name 2", "name 3" beside it when taken, and returns the one made. Creating without
+    /// intermediate folders fails when the folder is there, so two callers never get the same one.
+    static func makeNewFolder(at url: URL) throws -> URL {
+        let fm = FileManager.default
+        let parent = url.deletingLastPathComponent()
+        try fm.createDirectory(at: parent, withIntermediateDirectories: true)
+        let name = url.lastPathComponent
+        var candidate = url
+        var number = 2
+        while true {
+            do {
+                try fm.createDirectory(at: candidate, withIntermediateDirectories: false)
+                return candidate
+            } catch CocoaError.fileWriteFileExists {
+                candidate = parent.appending(path: "\(name) \(number)", directoryHint: .isDirectory)
+                number += 1
+            }
         }
     }
 }

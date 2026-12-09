@@ -93,6 +93,48 @@ struct ProfileFilesTests {
         #expect(names(game.appending(path: "rom")) == ["CT.nds"])
     }
 
+    @Test func keepingSavesNeverTouchesAKeptFolderThatIsThere() throws {
+        let root = try makeFolder()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let game = root.appending(path: "game"), kept = root.appending(path: "kept")
+        try put("new", at: game.appending(path: "saves/save1"))
+        try put("new ini", at: game.appending(path: "config.ini"))
+        // Saves kept a minute ago under the same dated name.
+        try put("old", at: kept.appending(path: "saves/save1"))
+        try put("old ini", at: kept.appending(path: "config.ini"))
+        let files = ProfileFiles(SaveLayout(settings: ["config.ini"]))
+        _ = try? files.keepSaves(game: game, in: kept)
+        #expect(read(kept.appending(path: "saves/save1")) == "old")
+        #expect(read(kept.appending(path: "config.ini")) == "old ini")
+    }
+
+    @Test func keepingSavesTakesTheNextNumberAndSaysWhere() throws {
+        let root = try makeFolder()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let game = root.appending(path: "game"), kept = root.appending(path: "kept")
+        try put("new", at: game.appending(path: "saves/save1"))
+        try put("old", at: kept.appending(path: "saves/save1"))
+        try put("older", at: root.appending(path: "kept 2/saves/save1"))
+        let used = try ProfileFiles(SaveLayout()).keepSaves(game: game, in: kept)
+        #expect(used.lastPathComponent == "kept 3")
+        #expect(read(used.appending(path: "saves/save1")) == "new")
+        #expect(read(kept.appending(path: "saves/save1")) == "old")
+    }
+
+    @Test func aFailedKeepLeavesNothingAndTheSavesWhereTheyWere() throws {
+        let root = try makeFolder()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let game = root.appending(path: "game"), kept = root.appending(path: "kept")
+        try put("1", at: game.appending(path: "rom/a.sav"))
+        try put("2", at: game.appending(path: "rom/b.sav"))
+        // b.sav is also a setting, copied first, so moving it as a save finds it there and fails after a.sav moved.
+        let layout = SaveLayout(folder: "rom", settings: ["rom/b.sav"], files: .matching { $0.hasSuffix(".sav") })
+        #expect(throws: (any Error).self) { try ProfileFiles(layout).keepSaves(game: game, in: kept) }
+        #expect(!FileManager.default.fileExists(atPath: kept.path))
+        #expect(read(game.appending(path: "rom/a.sav")) == "1")
+        #expect(read(game.appending(path: "rom/b.sav")) == "2")
+    }
+
     @Test func noSavesIsNoSaves() throws {
         let root = try makeFolder()
         defer { try? FileManager.default.removeItem(at: root) }
