@@ -25,6 +25,18 @@ struct TemporaryROMTests {
         #expect(names(root) == ["profiles"])
     }
 
+    @Test func aFolderThatOnlyStartsWithRomIsNeverRemoved() throws {
+        let root = try makeFolder()
+        defer { try? FileManager.default.removeItem(at: root) }
+        for name in ["rom-hacks/patch.ips", "rom-1/x", "ROM-\(UUID().uuidString)/x", "rom-\(UUID().uuidString).txt"] {
+            try put("keep", at: root.appending(path: name))
+        }
+        let leftover = try TemporaryROM.write(Data("rom".utf8), name: "game.gba", root: root)
+        TemporaryROM.removeLeftovers(in: root)
+        #expect(!FileManager.default.fileExists(atPath: try #require(leftover.folder).path))
+        #expect(names(root).count == 4 && names(root).contains("rom-hacks"))
+    }
+
     @Test func inPlaceIsNeverDeleted() throws {
         let root = try makeFolder()
         defer { try? FileManager.default.removeItem(at: root) }

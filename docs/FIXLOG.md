@@ -1,5 +1,15 @@
 # Fix log
 
+## 2026-12-09 Cleaning up leftover ROMs could delete a folder named "rom-…"
+
+Symptom: at launch, `TemporaryROM.removeLeftovers` deleted any file or folder in its root whose name began with
+"rom-", such as a "rom-hacks" folder the player or the launcher kept there.
+Cause: the leftover test was `hasPrefix("rom-")`, which says nothing about who made the folder.
+Fix: `removeLeftovers` removes only folders named "rom-" and a valid UUID, exactly as `TemporaryROM.write` names
+them, and the doc says `root` must be a dedicated folder.
+Rule: a cleanup that deletes by name must match the exact name its own writer gives (prefix plus a UUID), only of the
+kind it made (a folder), in a folder only it uses; a prefix alone is never proof of ownership.
+
 ## 2026-12-09 A problem report with two logs of the same name failed
 
 Symptom: "Make Report" failed (`ProblemReport.Failure.zipFailed`) when two files had the same name in different

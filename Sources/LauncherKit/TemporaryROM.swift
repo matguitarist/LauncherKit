@@ -1,7 +1,10 @@
 import Foundation
 
-/// A ROM unpacked for one run, or for one build: a private folder (mode 700) under the launcher's data folder, a
-/// file only the player can read, deleted when the game quits. Never a lasting copy.
+/// A ROM unpacked for one run, or for one build: a private folder (mode 700) under `root`, a file only the player
+/// can read, deleted when the game quits. Never a lasting copy.
+///
+/// Give `root` a dedicated folder (such as "<data>/RunROM"), never the data folder itself or a folder of the
+/// player's: `removeLeftovers` deletes what it finds there named "rom-" and a UUID.
 public struct TemporaryROM: Sendable, Equatable {
     /// The file to pass to the game.
     public var url: URL
@@ -43,12 +46,20 @@ public struct TemporaryROM: Sendable, Equatable {
 
     static let prefix = "rom-"
 
-    /// Removes private copies a crash or a forced quit left behind. Call it at launch.
+    /// Removes private copies a crash or a forced quit left behind. Call it at launch. Only folders named exactly as
+    /// `write` names them ("rom-" and a UUID) go; "rom-hacks" or a file stays.
     public static func removeLeftovers(in root: URL) {
         let fm = FileManager.default
-        for folder in (try? fm.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? []
-        where folder.lastPathComponent.hasPrefix(prefix) {
+        for folder in (try? fm.contentsOfDirectory(at: root, includingPropertiesForKeys: [.isDirectoryKey])) ?? []
+        where isLeftover(folder) {
             try? fm.removeItem(at: folder)
         }
+    }
+
+    /// A folder named "rom-" followed by a UUID: the name `write` gives.
+    static func isLeftover(_ url: URL) -> Bool {
+        let name = url.lastPathComponent
+        guard name.hasPrefix(prefix), UUID(uuidString: String(name.dropFirst(prefix.count))) != nil else { return false }
+        return (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true
     }
 }
