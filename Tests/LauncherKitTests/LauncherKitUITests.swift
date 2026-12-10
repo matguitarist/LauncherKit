@@ -59,6 +59,39 @@ import Testing
         #expect(GameLogSheet.makeViewer(for: two, parser: GameLog.Parser()).fileURL == two)
     }
 
+    /// The log sheet opens with its title and the viewer, made once for its log and again only for another log.
+    @Test func theLogSheetShowsItsLog() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "LauncherKitTests-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let one = folder.appending(path: "one.log"), two = folder.appending(path: "two.log")
+        try "[host +0.083s] started\n".write(to: one, atomically: true, encoding: .utf8)
+        try "[host +0.083s] started\n".write(to: two, atomically: true, encoding: .utf8)
+
+        let before = GameLogSheet.viewersMade
+        let host = NSHostingView(rootView: GameLogSheet(log: one, profileName: "Run"))
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: 460), styleMask: [.titled],
+                              backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+        func settle() {
+            host.layoutSubtreeIfNeeded()
+            RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+        }
+        settle()
+        #expect(GameLogSheet.viewersMade == before + 1, "no viewer was made for the log: \(GameLogSheet.viewersMade - before)")
+        #expect(window.title == "Log — Run")
+
+        host.rootView = GameLogSheet(log: one, profileName: "Run")
+        settle()
+        #expect(GameLogSheet.viewersMade == before + 1, "the same log got a second viewer: \(GameLogSheet.viewersMade - before)")
+
+        host.rootView = GameLogSheet(log: two, profileName: "Run")
+        settle()
+        #expect(GameLogSheet.viewersMade == before + 2, "another log kept the first viewer: \(GameLogSheet.viewersMade - before)")
+        window.close()
+    }
+
     @Test func playTime() {
         #expect(PlayTimeFormat.playTime(30) == "less than a minute")
         #expect(PlayTimeFormat.lastPlayed(nil) == "Never")

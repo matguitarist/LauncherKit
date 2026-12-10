@@ -1,5 +1,18 @@
 # Fix log
 
+## 2026-12-09 The game log sheet opened blank, with no title and no toolbar
+
+Symptom: since 0.4.0, Show Log opened an empty sheet: no "Log — <profile>" title, no Close or Show in Finder, no
+lines.
+Cause: the viewer started as nil and was made by `onChange(of: log, initial: true)` on a `Group` that held nothing
+while the viewer was nil. A view with no content gets none of its modifiers, so the onChange never ran, and the
+title and toolbar on that same Group went with it.
+Fix: `GameLogSheet` puts the onChange on the `NavigationStack`, which is always there, and the Group shows
+`Color.clear` until the viewer exists. A test hosts the sheet in an `NSHostingView` and checks the window title and
+that one viewer is made per log.
+Rule: never hang the code that makes a view's content (`onChange(initial:)`, `task`, `onAppear`), or its title and
+toolbar, on a container that can be empty; put it on a view that is always drawn, and give every `if let` an else.
+
 ## 2026-12-09 The game log sheet built its viewer again on every redraw
 
 Symptom: `GameLogSheet` made a new `LogViewerModel` each time SwiftUI rebuilt the view, then threw it away; a sheet

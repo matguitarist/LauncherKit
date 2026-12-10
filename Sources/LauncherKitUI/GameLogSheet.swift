@@ -23,6 +23,9 @@ public struct GameLogSheet: View {
         self.parser = parser
     }
 
+    /// How many viewers the sheets have made, for tests.
+    static var viewersMade = 0
+
     /// The viewer for one log file.
     static func makeViewer(for log: URL, parser: any LogParser) -> LogViewerModel {
         LogViewerModel(file: LogFileSource(
@@ -42,9 +45,11 @@ public struct GameLogSheet: View {
                     }
                 } else if let viewer {
                     LogViewer(model: viewer, options: options)
+                } else {
+                    // Never an empty Group: its modifiers (title, toolbar, the onChange below) would apply to nothing.
+                    Color.clear
                 }
             }
-            .onChange(of: log, initial: true) { viewer = Self.makeViewer(for: log, parser: parser) }
             .navigationTitle(String(localized: "Log — \(profileName)", bundle: .module))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -59,6 +64,11 @@ public struct GameLogSheet: View {
                     .help(String(localized: "Show the log file in Finder", bundle: .module))
                 }
             }
+        }
+        // On the NavigationStack, which is always there, so the viewer is made whatever the Group shows.
+        .onChange(of: log, initial: true) {
+            viewer = Self.makeViewer(for: log, parser: parser)
+            Self.viewersMade += 1
         }
         .frame(minWidth: 900, idealWidth: 900, minHeight: 420, idealHeight: 460)
         .onExitCommand { dismiss() }
