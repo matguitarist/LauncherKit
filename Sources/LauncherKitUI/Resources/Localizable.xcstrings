@@ -1,6 +1,26 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ versions since yours": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ versions depuis la vôtre"
+          }
+        }
+      }
+    },
+    "Back": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Précédent"
+          }
+        }
+      }
+    },
     "Back Up Now": {
       "localizations": {
         "fr": {
@@ -41,6 +61,16 @@
         }
       }
     },
+    "Checked %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vérifié %@"
+          }
+        }
+      }
+    },
     "Choose your ROM": {
       "localizations": {
         "fr": {
@@ -57,6 +87,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fermer"
+          }
+        }
+      }
+    },
+    "Continue": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continuer"
+          }
+        }
+      }
+    },
+    "Couldn't look for a new version: %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de rechercher une nouvelle version : %@"
+          }
+        }
+      }
+    },
+    "Couldn’t look for a new version: %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de rechercher une nouvelle version : %@"
           }
         }
       }
@@ -101,6 +161,16 @@
         }
       }
     },
+    "Finish": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminer"
+          }
+        }
+      }
+    },
     "Game Log": {
       "localizations": {
         "fr": {
@@ -117,6 +187,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Installez le jeu depuis la page Jouer."
+          }
+        }
+      }
+    },
+    "Install this version": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installer cette version"
           }
         }
       }
@@ -141,12 +221,32 @@
         }
       }
     },
+    "Later": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus tard"
+          }
+        }
+      }
+    },
     "Log — %@": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Journal — %@"
+          }
+        }
+      }
+    },
+    "Looking for a new version…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recherche d’une nouvelle version…"
           }
         }
       }
@@ -201,12 +301,42 @@
         }
       }
     },
+    "No changes listed.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun changement indiqué."
+          }
+        }
+      }
+    },
     "On the Play page": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Sur la page Jouer"
+          }
+        }
+      }
+    },
+    "Open this change on GitHub": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir ce changement sur GitHub"
+          }
+        }
+      }
+    },
+    "Optional": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Facultatif"
           }
         }
       }
@@ -331,6 +461,26 @@
         }
       }
     },
+    "Show All %@ Changes": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher les %@ changements"
+          }
+        }
+      }
+    },
+    "Show Fewer": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En afficher moins"
+          }
+        }
+      }
+    },
     "Show in Finder": {
       "localizations": {
         "fr": {
@@ -347,6 +497,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Afficher le fichier journal dans le Finder"
+          }
+        }
+      }
+    },
+    "Skip Setup": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ignorer la configuration"
+          }
+        }
+      }
+    },
+    "Step %@ of %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Étape %1$@ sur %2$@"
+          }
+        }
+      }
+    },
+    "Test build": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version de test"
           }
         }
       }
@@ -391,12 +571,82 @@
         }
       }
     },
+    "These changes couldn't be loaded. They'll be tried again at the next check.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ces changements n’ont pas pu être chargés. Ils seront demandés de nouveau à la prochaine vérification."
+          }
+        }
+      }
+    },
+    "Up to date. Checked %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À jour. Vérifié %@"
+          }
+        }
+      }
+    },
+    "Update": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mettre à jour"
+          }
+        }
+      }
+    },
+    "Update Now": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mettre à jour maintenant"
+          }
+        }
+      }
+    },
     "Version": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Version"
+          }
+        }
+      }
+    },
+    "Version %@ is available": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La version %@ est disponible"
+          }
+        }
+      }
+    },
+    "View on GitHub": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voir sur GitHub"
+          }
+        }
+      }
+    },
+    "You have %@.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous avez %@."
           }
         }
       }
@@ -411,72 +661,22 @@
         }
       }
     },
+    "and earlier versions since %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "et les versions précédentes depuis %@"
+          }
+        }
+      }
+    },
     "less than a minute": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "moins d’une minute"
-          }
-        }
-      }
-    },
-    "Back": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Précédent"
-          }
-        }
-      }
-    },
-    "Continue": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Continuer"
-          }
-        }
-      }
-    },
-    "Finish": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Terminer"
-          }
-        }
-      }
-    },
-    "Skip Setup": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ignorer la configuration"
-          }
-        }
-      }
-    },
-    "Optional": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Facultatif"
-          }
-        }
-      }
-    },
-    "Step %@ of %@": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Étape %1$@ sur %2$@"
           }
         }
       }
