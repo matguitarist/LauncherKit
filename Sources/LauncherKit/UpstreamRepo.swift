@@ -5,9 +5,10 @@ import Foundation
 public struct UpstreamRepo: Codable, Hashable, Sendable {
     public var owner: String
     public var repo: String
-    public var branch: String
+    /// Optional branch name. When nil, `latestCommit()` queries the repository's default branch (`main`, `master`, etc.).
+    public var branch: String?
 
-    public init(owner: String, repo: String, branch: String = "main") {
+    public init(owner: String, repo: String, branch: String? = nil) {
         self.owner = owner
         self.repo = repo
         self.branch = branch
@@ -73,38 +74,59 @@ public struct UpstreamRepo: Codable, Hashable, Sendable {
         }
     }
 
-    /// Fetches the latest commit on `branch` (defaults to `self.branch`).
+    /// Fetches the latest commit on `branch` (defaults to `self.branch`, or the repository's default branch when nil).
     public func latestCommit(
         branch: String? = nil,
         token: String? = GitHubRelease.environmentToken,
         options: DownloadOptions = DownloadOptions()
     ) async throws -> BranchHead {
-        let target = branch ?? self.branch
-        let encodedBranch = target.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? target
-        let url = URL(string: "https://api.github.com/repos/\(owner)/\(repo)/commits/\(encodedBranch)")!
         var opts = options
         opts.headers["Accept"] = "application/vnd.github+json"
         if let token, !token.isEmpty {
             opts.headers["Authorization"] = "Bearer \(token)"
         }
-        let data = try await Download.data(from: url, options: opts)
-        return try Self.decodeBranchHead(data)
+        if let target = branch ?? self.branch, !target.isEmpty {
+            let encodedBranch = target.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? target
+            let url = URL(string: "https://api.github.com/repos/\(owner)/\(repo)/commits/\(encodedBranch)")!
+            do {
+                let data = try await Download.data(from: url, options: opts)
+                return try Self.decodeBranchHead(data)
+            } catch DownloadError.http(let status, _) where status == 422 || status == 404 {
+                // Fall through to the repository's default branch when the assumed branch name doesn't exist.
+            }
+        }
+        let defaultURL = URL(string: "https://api.github.com/repos/\(owner)/\(repo)/commits?per_page=1")!
+        let data = try await Download.data(from: defaultURL, options: opts)
+        return try decodeBranchHeadList(data)
     }
 
     static func decodeBranchHead(_ data: Data) throws -> BranchHead {
-        struct Response: Decodable {
-            struct Commit: Decodable {
-                struct Author: Decodable { let date: String? }
-                let message: String
-                let committer: Author?
-                let author: Author?
-            }
-            let sha: String
-            let commit: Commit
+        let decoded = try JSONDecoder().decode(CommitResponse.self, from: data)
+        return decoded.branchHead
+    }
+
+    func decodeBranchHeadList(_ data: Data) throws -> BranchHead {
+        let list = try JSONDecoder().decode([CommitResponse].self, from: data)
+        guard let first = list.first else {
+            throw DownloadError.badResponse(URL(string: "https://api.github.com/repos/\(owner)/\(repo)/commits?per_page=1")!)
         }
-        let decoded = try JSONDecoder().decode(Response.self, from: data)
-        let dateText = decoded.commit.committer?.date ?? decoded.commit.author?.date
-        let date = dateText.flatMap { ISO8601DateFormatter().date(from: $0) }
-        return BranchHead(sha: decoded.sha, date: date, message: decoded.commit.message)
+        return first.branchHead
+    }
+
+    private struct CommitResponse: Decodable {
+        struct Commit: Decodable {
+            struct Author: Decodable { let date: String? }
+            let message: String
+            let committer: Author?
+            let author: Author?
+        }
+        let sha: String
+        let commit: Commit
+
+        var branchHead: BranchHead {
+            let dateText = commit.committer?.date ?? commit.author?.date
+            let date = dateText.flatMap { ISO8601DateFormatter().date(from: $0) }
+            return BranchHead(sha: sha, date: date, message: commit.message)
+        }
     }
 }

@@ -47,6 +47,9 @@ import Testing
         #expect(head.shortSHA == "abcdef1")
         #expect(head.summary == "Fix audio crackling")
         #expect(head.date != nil)
+
+        let listHead = try repo.decodeBranchHeadList(Data("[\(json)]".utf8))
+        #expect(listHead == head)
     }
 
     @Test func changelogParsesCommitMessagesNewestFirst() {
