@@ -39,6 +39,13 @@ import Testing
         #expect(VolumeRow.snap(127, in: 0...128, step: 10) == 128)
     }
 
+    /// The Settings picker lists the current profile even before the list catches up with it.
+    @Test func theSettingsPickerAlwaysHasTheCurrentProfile() {
+        let a = Profile("A"), b = Profile("B"), new = Profile("New")
+        #expect(ProfileSettingsSection<Profile>.choices([a, b], current: b).map(\.name) == ["A", "B"])
+        #expect(ProfileSettingsSection<Profile>.choices([a, b], current: new).map(\.name) == ["New", "A", "B"])
+    }
+
     final class Profile: LauncherProfile {
         let uuid = UUID()
         var name: String

@@ -39,6 +39,9 @@ zOracle Launcher Plus and in GBALauncherKit, which differed only in where each g
   verdict (`RomVerdict`: green, yellow, red). The launcher keeps its words, file types and buttons.
 - **SaveBackupsSheet**: a profile's backups: back up now, restore one or a zip, show or trash one. A launcher's own
   buttons, such as Import Save, go in its `extraButtons`.
+- **ProfileSettingsSection** and **SettingsErrorSection**: the first section of a Settings tab that changes one
+  profile's game settings (a Profile picker that switches the Play page's profile, locked with "Quit the game to change
+  these settings." while it runs), and the save error under the tab.
 - **VolumeRow**: a volume setting for Settings › Sound: a slider between two speakers and the percent beside it, bound
   to a whole number that moves in steps (5 by default) inside a range (0...100 by default). Titled Volume, or the
   launcher's own `Text` (Music, Sound Effects). The launcher reads and writes its game's file.

@@ -351,12 +351,32 @@
         }
       }
     },
+    "Profile": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profil"
+          }
+        }
+      }
+    },
     "Profiles": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Profils"
+          }
+        }
+      }
+    },
+    "Quit the game to change these settings.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quittez le jeu pour modifier ces réglages."
           }
         }
       }
