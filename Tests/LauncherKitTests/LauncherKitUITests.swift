@@ -27,6 +27,18 @@ import Testing
         #expect(missing.isEmpty, "no French for: \(missing)")
     }
 
+
+    /// The volume slider lands on the game's own steps and never leaves the range.
+    @Test func volumeSnapsToItsSteps() {
+        #expect(VolumeRow.snap(52.4, in: 0...100, step: 5) == 50)
+        #expect(VolumeRow.snap(52.6, in: 0...100, step: 5) == 55)
+        #expect(VolumeRow.snap(37.4, in: 0...100, step: 1) == 37)
+        #expect(VolumeRow.snap(-3, in: 0...100, step: 5) == 0)
+        #expect(VolumeRow.snap(140, in: 0...100, step: 5) == 100)
+        #expect(VolumeRow.snap(99, in: 0...128, step: 10) == 100)
+        #expect(VolumeRow.snap(127, in: 0...128, step: 10) == 128)
+    }
+
     final class Profile: LauncherProfile {
         let uuid = UUID()
         var name: String

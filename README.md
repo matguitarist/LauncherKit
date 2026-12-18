@@ -39,6 +39,9 @@ zOracle Launcher Plus and in GBALauncherKit, which differed only in where each g
   verdict (`RomVerdict`: green, yellow, red). The launcher keeps its words, file types and buttons.
 - **SaveBackupsSheet**: a profile's backups: back up now, restore one or a zip, show or trash one. A launcher's own
   buttons, such as Import Save, go in its `extraButtons`.
+- **VolumeRow**: a volume setting for Settings › Sound: a slider between two speakers and the percent beside it, bound
+  to a whole number that moves in steps (5 by default) inside a range (0...100 by default). Titled Volume, or the
+  launcher's own `Text` (Music, Sound Effects). The launcher reads and writes its game's file.
 
 macOS 14 or later. LauncherKit has no SwiftUI. Depends on [ArchiveKit](https://github.com/matguitarist/ArchiveKit),
 [ProcessKit](https://github.com/matguitarist/ProcessKit) and [LogKit](https://github.com/matguitarist/LogKit);
@@ -92,6 +95,11 @@ content.profileDialogs(rename: $model.renameTarget, delete: $model.deleteTarget,
                        onDelete: { model.delete($0, keepSaves: $1) })
 
 GameLogSheet(log: item.log, profileName: item.profileName)    // GameLog.Parser() by default
+
+Section("Sound") {
+    VolumeRow(value: $settings.volume)                         // 0...100 in fives
+    VolumeRow(Text("Music"), value: $settings.music, step: 1)
+}
 
 var config = IniFile.read(game.appending(path: "config.ini"))
 config.set("Fullscreen", to: "1", in: "Graphics")
