@@ -20,6 +20,8 @@ public struct IniFile: Equatable, Sendable {
     public init(text: String, separator: String = " = ", keyWidth: Int = 0) {
         self.separator = separator
         self.keyWidth = keyWidth
+        // Windows editors start a file with a byte order mark, which would hide "[General]" on the first line.
+        let text = text.unicodeScalars.first == "\u{FEFF}" ? String(String.UnicodeScalarView(text.unicodeScalars.dropFirst())) : text
         newline = text.contains("\r\n") ? "\r\n" : "\n"
         lines = text.isEmpty ? [] : text.components(separatedBy: "\n").map {
             // "\r\n" is one Character in Swift, so trim the code unit, not the Character.
@@ -102,12 +104,18 @@ extension IniFile {
 
     /// The file at `url`, or an empty one when it doesn't exist yet.
     public static func read(_ url: URL, keyWidth: Int = 0, fallback: String = "") -> IniFile {
-        IniFile(text: (try? String(contentsOf: url, encoding: .utf8)) ?? fallback, keyWidth: keyWidth)
+        IniFile(text: contents(of: url) ?? fallback, keyWidth: keyWidth)
     }
 
     /// The file at `url` with the separator the launcher writes, as sm-video.ini's "Key=value".
     public static func read(_ url: URL, separator: String, keyWidth: Int = 0, fallback: String = "") -> IniFile {
-        IniFile(text: (try? String(contentsOf: url, encoding: .utf8)) ?? fallback, separator: separator, keyWidth: keyWidth)
+        IniFile(text: contents(of: url) ?? fallback, separator: separator, keyWidth: keyWidth)
+    }
+
+    /// The file's text: UTF-8, or Latin-1, which reads any bytes, so a stray accent never makes a file look empty.
+    private static func contents(of url: URL) -> String? {
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        return String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1)
     }
 
     /// Writes the file only when its text changed, so an untouched file keeps its date.

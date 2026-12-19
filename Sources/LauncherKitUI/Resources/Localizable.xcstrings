@@ -61,6 +61,16 @@
         }
       }
     },
+    "Build the latest upstream commit into this profile. Your saves and settings stay.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Construire le dernier commit en amont dans ce profil. Vos sauvegardes et réglages restent."
+          }
+        }
+      }
+    },
     "Cancel": {
       "localizations": {
         "fr": {
@@ -167,6 +177,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Terminé"
+          }
+        }
+      }
+    },
+    "Enable test builds in Settings › Updates to try the latest upstream commit.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activez les versions de test dans Réglages › Mises à jour pour essayer le dernier commit en amont."
           }
         }
       }
@@ -651,6 +671,16 @@
         }
       }
     },
+    "Upstream commits available (%@)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouveaux commits disponibles (%@)"
+          }
+        }
+      }
+    },
     "Version": {
       "localizations": {
         "fr": {
@@ -697,6 +727,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nouveautés"
+          }
+        }
+      }
+    },
+    "What's New in %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouveautés de %@"
           }
         }
       }

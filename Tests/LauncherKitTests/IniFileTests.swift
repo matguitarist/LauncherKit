@@ -46,4 +46,22 @@ struct IniFileTests {
         #expect((try FileManager.default.attributesOfItem(atPath: url.path)[.modificationDate] as? Date) == old)
         #expect(IniFile.read(url, separator: "=").value("k", in: "a") == "v")
     }
+
+    /// A name typed on Windows ("Zoé" in Latin-1) made the whole file read as empty, and the next save erased it.
+    @Test func aFileThatIsNotUTF8KeepsItsLines() throws {
+        let folder = try makeFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appending(path: "config.ini")
+        try #require("[General]\nPlayer = Zoé\nScale = 2\n".data(using: .isoLatin1)).write(to: url)
+        var ini = IniFile.read(url, fallback: "[General]\n")
+        ini.set("Scale", to: "3", in: "General")
+        #expect(ini.text == "[General]\nPlayer = Zoé\nScale = 3\n")
+    }
+
+    @Test func aByteOrderMarkDoesNotHideTheFirstSection() {
+        var ini = IniFile(text: "\u{FEFF}[General]\nScale = 2\n")
+        #expect(ini.value("Scale", in: "General") == "2")
+        ini.set("Scale", to: "3", in: "General")
+        #expect(ini.text == "[General]\nScale = 3\n")
+    }
 }

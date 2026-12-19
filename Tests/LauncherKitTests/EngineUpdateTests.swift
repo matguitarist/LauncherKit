@@ -75,3 +75,32 @@ import Testing
         #expect(throws: (any Error).self) { try EngineUpdateCheck.decodePosition(Data("{}".utf8)) }
     }
 }
+
+@Suite struct LatestReleaseTests {
+    struct Build: VersionedRelease { var version: String }
+
+    @Test func notesAreTheReleasesNewerThanTheProfile() throws {
+        let releases = [("v0.4.9", false), ("v0.4.10", false), ("v0.5.0", true), ("v0.4.8", false)].map {
+            GitHubRelease(id: 1, tag: $0.0, name: $0.0, notes: "- \($0.0)", isPrerelease: $0.1)
+        }
+        let latest = LatestRelease(release: Build(version: "0.4.10"), notes: VersionChanges.notes(from: releases))
+        #expect(latest.notes.map(\.tag) == ["0.4.10", "0.4.9", "0.4.8"])
+        #expect(latest.notes(since: "0.4.8").map(\.tag) == ["0.4.10", "0.4.9"])
+        #expect(latest.isNewer(than: "0.4.9") && !latest.isNewer(than: "0.4.10"))
+
+        let file = FileManager.default.temporaryDirectory.appending(path: "latest-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        try UpdateSchedule.writeCache(latest, to: file)
+        #expect(UpdateSchedule.readCache(LatestRelease<Build>.self, from: file) == latest)
+    }
+}
+
+@Suite struct BranchUpdateTests {
+    @Test func aProfileGetsTheNewestCommitOnce() {
+        let state = BranchUpdateState(head: .init(sha: "abcdef1234567", date: nil, message: "Fix"), changes: nil)
+        #expect(state.version == "upstream-abcdef1")
+        #expect(state.hasUpdate(for: "2026.12.01.1", pinnedCommit: "1234567"))
+        #expect(!state.hasUpdate(for: "upstream-abcdef1", pinnedCommit: "1234567"))
+        #expect(!state.hasUpdate(for: "2026.12.01.1", pinnedCommit: "abcdef1234567"))
+    }
+}

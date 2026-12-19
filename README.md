@@ -42,6 +42,9 @@ zOracle Launcher Plus and in GBALauncherKit, which differed only in where each g
   verdict (`RomVerdict`: green, yellow, red). The launcher keeps its words, file types and buttons.
 - **SaveBackupsSheet**: a profile's backups: back up now, restore one or a zip, show or trash one. A launcher's own
   buttons, such as Import Save, go in its `extraButtons`.
+- **LatestRelease** (in LauncherKit): the same for an engine that is downloaded, around the launcher's own release type;
+  **BranchUpdateCheck** for a project without releases, whose newest commit is a test build.
+- **BranchUpdateBanner**: new commits, with Update when test builds are on.
 - **EngineUpdateBanner**: "<engine> <version> is available" on the Play page, with What's New and Update, and a line that says
   when the launcher wasn't tested with that version yet.
 - **ProfileSettingsSection** and **SettingsErrorSection**: the first section of a Settings tab that changes one
@@ -58,7 +61,7 @@ LauncherKitUI also on LogKitUI and [AppShellKit](https://github.com/matguitarist
 ## Add it to a launcher
 
 ```swift
-.package(url: "https://github.com/matguitarist/LauncherKit", from: "0.4.0"),
+.package(url: "https://github.com/matguitarist/LauncherKit", from: "0.9.0"),
 // in the launcher's Kit target:
 .product(name: "LauncherKit", package: "LauncherKit"),
 // in the app target:

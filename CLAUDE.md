@@ -10,9 +10,10 @@ Shared rules for how every project is laid out and named:
 ## Layout
 
 - `Sources/LauncherKit/` Foundation and LogKit only (no SwiftUI): `SaveLayout`, `ProfileName`, `ProfileFiles`,
-  `SaveBackup`, `TemporaryROM`, `ProblemReport`, `GameLog` (a recomp's log for LogKit), `IniFile`.
+  `SaveBackup`, `TemporaryROM`, `ProblemReport`, `GameLog` (a recomp's log for LogKit), `IniFile`, and updates of the game's engine:
+  `EngineUpdateCheck` (built from sources), `LatestRelease` (downloaded), `BranchUpdateCheck` (no releases).
 - `Sources/LauncherKitUI/` SwiftUI: `ProfilesTable`, `ProfileNotice`, `profileDialogs`, `GameLogSheet`, `LauncherWelcome`,
-  `RomDropZone`, `SaveBackupsSheet`, `VolumeRow`, `ProfileSettingsSection`, `SettingsErrorSection`, with their
+  `RomDropZone`, `SaveBackupsSheet`, `VolumeRow`, `ProfileSettingsSection`, `SettingsErrorSection`, `EngineUpdateBanner`, `BranchUpdateBanner`, with their
   words in `Resources/Localizable.xcstrings`.
 - `Tests/LauncherKitTests/` Swift Testing, with folders and zips in the temporary directory.
 

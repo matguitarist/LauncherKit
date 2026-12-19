@@ -1,5 +1,16 @@
 # Fix log
 
+## 2026-12-19 Saving a setting could erase the rest of the game's .ini file
+
+Symptom: found in review. In a file with one byte that isn't UTF-8 (a name typed on Windows), every setting read as
+missing, and the next change wrote a file with only that change. In a file starting with a byte order mark, the first
+section was not found and was added a second time at the end.
+Cause: `IniFile.read` took "can't decode as UTF-8" for "no file yet" and used the fallback; the mark was part of the
+first line, so "[General]" didn't match.
+Fix: `read` falls back to Latin-1, which reads any bytes, and uses the fallback only when there is no file; `init` drops
+the mark.
+Rule: before writing a file back, a failed read and a missing file are two different cases.
+
 ## 2026-12-09 The game log sheet opened blank, with no title and no toolbar
 
 Symptom: since 0.4.0, Show Log opened an empty sheet: no "Log — <profile>" title, no Close or Show in Finder, no
