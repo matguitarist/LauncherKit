@@ -95,6 +95,13 @@ import Testing
     }
 }
 
+extension LatestReleaseTests {
+    @Test func aReleaseWithoutNotesHasNoChangesRatherThanUnloadedOnes() {
+        let notes = VersionChanges.notes(from: [GitHubRelease(id: 1, tag: "v1.0", name: "v1.0", notes: " \n")])
+        #expect(notes.first?.notes == nil && notes.first?.changes == [])
+    }
+}
+
 @Suite struct BranchUpdateTests {
     @Test func aProfileGetsTheNewestCommitOnce() {
         let state = BranchUpdateState(head: .init(sha: "abcdef1234567", date: nil, message: "Fix"), changes: nil)

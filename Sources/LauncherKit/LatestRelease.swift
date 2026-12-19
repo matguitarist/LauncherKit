@@ -37,7 +37,12 @@ extension VersionChanges {
     /// The published releases' notes, newest version first; drafts and test builds left out.
     public static func notes(from releases: [GitHubRelease]) -> [VersionChanges] {
         UpstreamRepo.offered(releases, includePrereleases: false)
-            .map { VersionChanges(tag: $0.version, published: $0.published, notes: $0.notes, page: $0.page) }
+            .map {
+                let text = $0.notes.trimmingCharacters(in: .whitespacesAndNewlines)
+                // No notes is "No changes listed", not changes that failed to load.
+                return VersionChanges(tag: $0.version, published: $0.published, notes: text.isEmpty ? nil : text,
+                                      changes: text.isEmpty ? [] : nil, page: $0.page)
+            }
             .sorted { ReleaseVersion.isNewer($0.tag, than: $1.tag) }
     }
 }
