@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ %@ is available": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$@ est disponible"
+          }
+        }
+      }
+    },
     "%@ versions since yours": {
       "localizations": {
         "fr": {
@@ -307,6 +317,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aucun changement indiqué."
+          }
+        }
+      }
+    },
+    "Not tested with this launcher yet. Your saves, settings and mods stay.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore testée avec ce lanceur. Vos sauvegardes, vos réglages et vos mods restent en place."
           }
         }
       }
@@ -671,12 +691,42 @@
         }
       }
     },
+    "What's New": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouveautés"
+          }
+        }
+      }
+    },
+    "What's New in %@ %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouveautés de %1$@ %2$@"
+          }
+        }
+      }
+    },
     "You have %@.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Vous avez %@."
+          }
+        }
+      }
+    },
+    "Your saves, settings and mods stay.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos sauvegardes, vos réglages et vos mods restent en place."
           }
         }
       }

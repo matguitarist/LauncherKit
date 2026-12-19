@@ -26,6 +26,9 @@ zOracle Launcher Plus and in GBALauncherKit, which differed only in where each g
 - **IniFile**: edits a game's .ini file, changing only the keys it sets and keeping every other line, comment and line
   ending; `key = value` or `key=value`, keys padded to a width, the last line of a key wins. `write(to:unlessSameAs:)`
   leaves an untouched file's date alone.
+- **EngineUpdateCheck** and **EngineUpdateState**: whether the engine's project published a release newer than the commit the
+  launcher pins (compared commit by commit on GitHub, so a pin made after the last release is never "updated" backwards), the
+  commit to build, and the notes of every release since the profile's. Keep the state with `UpdateSchedule`.
 
 **LauncherKitUI**, a second product, holds the screens every launcher shares, in English and French:
 
@@ -39,6 +42,8 @@ zOracle Launcher Plus and in GBALauncherKit, which differed only in where each g
   verdict (`RomVerdict`: green, yellow, red). The launcher keeps its words, file types and buttons.
 - **SaveBackupsSheet**: a profile's backups: back up now, restore one or a zip, show or trash one. A launcher's own
   buttons, such as Import Save, go in its `extraButtons`.
+- **EngineUpdateBanner**: "<engine> <version> is available" on the Play page, with What's New and Update, and a line that says
+  when the launcher wasn't tested with that version yet.
 - **ProfileSettingsSection** and **SettingsErrorSection**: the first section of a Settings tab that changes one
   profile's game settings (a Profile picker that switches the Play page's profile, locked with "Quit the game to change
   these settings." while it runs), and the save error under the tab.
