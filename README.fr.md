@@ -11,7 +11,7 @@ macOS 14 ou plus récent. `LauncherKit` est sans SwiftUI et dépend d’[Archive
 ## L’ajouter à un lanceur
 
 ```swift
-.package(url: "https://github.com/matguitarist/LauncherKit", from: "0.9.4"),
+.package(url: "https://github.com/matguitarist/LauncherKit", from: "0.10.0"),
 // dans la cible Kit du lanceur :
 .product(name: "LauncherKit", package: "LauncherKit"),
 // dans la cible app :
