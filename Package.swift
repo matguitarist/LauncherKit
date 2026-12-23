@@ -14,10 +14,10 @@ let package = Package(
         .library(name: "LauncherKitUI", targets: ["LauncherKitUI"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/matguitarist/ArchiveKit", from: "0.3.2"),
-        .package(url: "https://github.com/matguitarist/LogKit", from: "0.7.0"),
-        .package(url: "https://github.com/matguitarist/AppShellKit", from: "0.4.1"),
-        .package(url: "https://github.com/matguitarist/DownloadKit", from: "0.4.0"),
+        .package(url: "https://github.com/matguitarist/ArchiveKit", from: "0.4.0"),
+        .package(url: "https://github.com/matguitarist/LogKit", from: "0.8.0"),
+        .package(url: "https://github.com/matguitarist/AppShellKit", from: "0.5.0"),
+        .package(url: "https://github.com/matguitarist/DownloadKit", from: "0.5.0"),
     ],
     targets: [
         .target(name: "LauncherKit", dependencies: [.product(name: "ArchiveKit", package: "ArchiveKit"),
