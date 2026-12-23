@@ -15,14 +15,12 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/matguitarist/ArchiveKit", from: "0.3.2"),
-        .package(url: "https://github.com/matguitarist/ProcessKit", from: "0.2.1"),
-        .package(url: "https://github.com/matguitarist/LogKit", from: "0.6.0"),
+        .package(url: "https://github.com/matguitarist/LogKit", from: "0.7.0"),
         .package(url: "https://github.com/matguitarist/AppShellKit", from: "0.4.1"),
         .package(url: "https://github.com/matguitarist/DownloadKit", from: "0.4.0"),
     ],
     targets: [
         .target(name: "LauncherKit", dependencies: [.product(name: "ArchiveKit", package: "ArchiveKit"),
-                                                    .product(name: "ProcessKit", package: "ProcessKit"),
                                                     .product(name: "LogKit", package: "LogKit"),
                                                     .product(name: "DownloadKit", package: "DownloadKit")]),
         .target(name: "LauncherKitUI", dependencies: ["LauncherKit",

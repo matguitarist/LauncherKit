@@ -25,11 +25,14 @@ public enum GameLog {
             let tag = text[text.index(after: text.startIndex)..<close]
             let parts = tag.split(separator: " ", maxSplits: 1)
             source = String(parts.first ?? "")
-            if parts.count == 2, parts[1].hasPrefix("+"), parts[1].hasSuffix("s"), let seconds = Double(parts[1].dropFirst().dropLast()),
-               seconds.isFinite, seconds >= 0, seconds < 1e9 {
-                time = elapsed(seconds)
-            } else if parts.count == 2 {
-                source = String(tag)
+            if parts.count == 2 {
+                let rest = parts[1].drop(while: { $0 == " " })
+                if rest.hasPrefix("+"), rest.hasSuffix("s"), let seconds = Double(rest.dropFirst().dropLast()),
+                   seconds.isFinite, seconds >= 0, seconds < 1e9 {
+                    time = elapsed(seconds)
+                } else if !rest.isEmpty {
+                    source = String(tag)
+                }
             }
             message = text[text.index(after: close)...].drop { $0 == " " }
         }

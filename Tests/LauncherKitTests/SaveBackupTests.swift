@@ -25,6 +25,10 @@ struct SaveBackupTests {
     @Test func aLabelGoesInParentheses() {
         let name = SaveBackup.name(profileName: "SM", label: "before restore", date: Date(timeIntervalSince1970: 0))
         #expect(name.hasPrefix("SM – ") && name.hasSuffix(" (before restore)"))
+        let sanitized = SaveBackup.name(profileName: "SM", label: "before 1.0/2.0:test\n", date: Date(timeIntervalSince1970: 0))
+        #expect(!sanitized.contains("/") && !sanitized.contains(":") && !sanitized.contains("\n"))
+        let onlyBad = SaveBackup.name(profileName: "SM", label: "/:\n", date: Date(timeIntervalSince1970: 0))
+        #expect(!onlyBad.contains("(") && !onlyBad.contains(")"))
     }
 
     @Test func onlyMatchingSavesGoInAndComeBack() async throws {
@@ -36,12 +40,31 @@ struct SaveBackupTests {
         let backup = SaveBackup(srm)
         let zip = try await backup.backup(saves: saves, into: backups, profileName: "SM")
         try put("later", at: saves.appending(path: "save.srm"))
+        // An extra matching save created after the backup must be removed when restoring.
+        try put("extra", at: saves.appending(path: "extra.srm"))
         try await backup.restore(zip, into: saves)
         #expect(read(saves.appending(path: "save.srm")) == "save")
+        #expect(!FileManager.default.fileExists(atPath: saves.appending(path: "extra.srm").path))
         // The ROM stayed where it was, and never went into the zip.
         #expect(read(saves.appending(path: "game.sfc")) == "rom")
         let listing = try await zipListing(zip)
         #expect(listing == ["save.srm"])
+    }
+
+    @Test func pruneKeepsNewestBackups() async throws {
+        let root = try makeFolder()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let saves = root.appending(path: "saves"), backups = root.appending(path: "backups")
+        try put("1", at: saves.appending(path: "save1"))
+        let backup = SaveBackup(SaveLayout())
+        for i in 0..<4 {
+            _ = try await backup.backup(saves: saves, into: backups, profileName: "SM",
+                                        date: Date(timeIntervalSince1970: TimeInterval(1_700_000_000 + i * 60)))
+        }
+        #expect(backup.list(in: backups).count == 4)
+        let removed = try backup.prune(keeping: 2, in: backups)
+        #expect(removed.count == 2)
+        #expect(backup.list(in: backups).count == 2)
     }
 
     @Test func nothingToBackUpIsNoSaves() async throws {

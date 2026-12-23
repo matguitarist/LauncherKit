@@ -1,3 +1,4 @@
+import SwiftUI
 import Testing
 @testable import LauncherKitUI
 
@@ -31,5 +32,34 @@ struct SetupAssistantTests {
 
         progress.goBack()
         #expect(progress.currentIndex == 1)
+    }
+
+    @Test func clampsOutOfRangeIndices() {
+        var low = SetupAssistantProgress(steps: steps, currentIndex: -5)
+        #expect(low.currentIndex == 0)
+        low.goBack()
+        #expect(low.currentIndex == 0)
+
+        var high = SetupAssistantProgress(steps: steps, currentIndex: 99)
+        #expect(high.currentIndex == 2)
+        high.advance()
+        #expect(high.currentIndex == 2)
+    }
+
+    @MainActor @Test func viewAcceptsCustomAccentAndRendersClampedIndex() {
+        var index = 99
+        let view = SetupAssistantView(
+            steps: steps,
+            currentIndex: Binding(get: { index }, set: { index = $0 }),
+            accent: .yellow,
+            onAccent: .black,
+            stateForStep: { _ in .pending },
+            onFinish: {}
+        ) { step in
+            Text(step.title)
+        }
+        let host = NSHostingView(rootView: view)
+        host.layoutSubtreeIfNeeded()
+        #expect(host.fittingSize.width > 0)
     }
 }

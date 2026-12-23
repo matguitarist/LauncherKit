@@ -30,49 +30,103 @@ public struct IniFile: Equatable, Sendable {
         while lines.last == "" { lines.removeLast() }
     }
 
-    public var text: String { lines.joined(separator: newline) + newline }
+    public var text: String { lines.isEmpty ? "" : lines.joined(separator: newline) + newline }
 
-    /// The value of the last line with this key in the section: the game reads every line in turn, so the last one wins.
+    /// Unique section names in order of first appearance (deduplicated without case).
+    public var sections: [String] {
+        var seen = Set<String>()
+        var result: [String] = []
+        for line in lines {
+            guard let name = Self.sectionName(from: line) else { continue }
+            if seen.insert(name.lowercased()).inserted {
+                result.append(name)
+            }
+        }
+        return result
+    }
+
+    /// The value of the last line with this key in the section (across duplicate `[Section]` blocks if any):
+    /// the game reads every line in turn, so the last one wins.
     public func value(_ key: String, in section: String) -> String? {
-        guard let range = range(of: section) else { return nil }
         var found: String?
-        for line in lines[range] {
-            if let (k, v) = Self.split(line), k.caseInsensitiveCompare(key) == .orderedSame { found = v }
+        for range in ranges(of: section) {
+            for line in lines[range] {
+                if let (k, v) = Self.split(line), k.caseInsensitiveCompare(key) == .orderedSame { found = v }
+            }
         }
         return found
     }
 
-    /// Sets every line with this key in the section (a later duplicate would otherwise win),
-    /// or adds one after the section's last key.
+    /// Sets every line with this key in the section (across duplicate `[Section]` blocks too, since a later
+    /// duplicate would otherwise win), or adds one after the section's last key.
     public mutating func set(_ key: String, to value: String, in section: String) {
         let padded = key.count < keyWidth ? key.padding(toLength: keyWidth, withPad: " ", startingAt: 0) : key
         let line = "\(padded)\(separator)\(value)"
-        guard let range = range(of: section) else {
+        let matchingRanges = ranges(of: section)
+        guard let lastRange = matchingRanges.last else {
             if !lines.isEmpty { lines.append("") }
             lines.append("[\(section)]")
             lines.append(line)
             return
         }
         var replaced = false
-        for index in range {
-            if let (k, _) = Self.split(lines[index]), k.caseInsensitiveCompare(key) == .orderedSame {
-                lines[index] = line
-                replaced = true
+        for range in matchingRanges {
+            for index in range {
+                if let (k, _) = Self.split(lines[index]), k.caseInsensitiveCompare(key) == .orderedSame {
+                    lines[index] = line
+                    replaced = true
+                }
             }
         }
         guard !replaced else { return }
         // Add after the section's last key, before any blank lines that separate it from the next one.
-        var insertAt = range.upperBound
-        while insertAt > range.lowerBound, lines[insertAt - 1].trimmingCharacters(in: .whitespaces).isEmpty { insertAt -= 1 }
+        var insertAt = lastRange.upperBound
+        while insertAt > lastRange.lowerBound, lines[insertAt - 1].trimmingCharacters(in: .whitespaces).isEmpty { insertAt -= 1 }
         lines.insert(line, at: insertAt)
     }
 
-    /// The lines after "[section]" up to the next section header.
-    private func range(of section: String) -> Range<Int>? {
-        guard let header = lines.firstIndex(where: { $0.trimmingCharacters(in: .whitespaces).caseInsensitiveCompare("[\(section)]") == .orderedSame }) else { return nil }
-        var end = header + 1
-        while end < lines.count, !lines[end].trimmingCharacters(in: .whitespaces).hasPrefix("[") { end += 1 }
-        return (header + 1)..<end
+    /// Removes every line with this key in `section` (across duplicate `[Section]` blocks too), keeping comments,
+    /// blank lines, and other keys intact.
+    public mutating func remove(_ key: String, in section: String) {
+        var toRemove = IndexSet()
+        for range in ranges(of: section) {
+            for index in range {
+                if let (k, _) = Self.split(lines[index]), k.caseInsensitiveCompare(key) == .orderedSame {
+                    toRemove.insert(index)
+                }
+            }
+        }
+        for index in toRemove.sorted(by: >) {
+            lines.remove(at: index)
+        }
+    }
+
+    /// Every range of lines after a matching "[section]" up to the next section header.
+    private func ranges(of section: String) -> [Range<Int>] {
+        var result: [Range<Int>] = []
+        var index = 0
+        while index < lines.count {
+            if let name = Self.sectionName(from: lines[index]),
+               name.caseInsensitiveCompare(section) == .orderedSame {
+                let start = index + 1
+                var end = start
+                while end < lines.count, Self.sectionName(from: lines[end]) == nil { end += 1 }
+                result.append(start..<end)
+                index = end
+            } else {
+                index += 1
+            }
+        }
+        return result
+    }
+
+    private static func sectionName(from line: String) -> String? {
+        let trimmed = line.trimmingCharacters(in: .whitespaces)
+        guard trimmed.hasPrefix("["), let close = trimmed.firstIndex(of: "]") else { return nil }
+        let after = trimmed[trimmed.index(after: close)...].trimmingCharacters(in: .whitespaces)
+        guard after.isEmpty || after.hasPrefix(";") || after.hasPrefix("#") else { return nil }
+        let name = trimmed[trimmed.index(after: trimmed.startIndex)..<close].trimmingCharacters(in: .whitespaces)
+        return name.isEmpty ? nil : name
     }
 
     private static func split(_ line: String) -> (String, String)? {
@@ -85,37 +139,49 @@ public struct IniFile: Equatable, Sendable {
 }
 
 extension IniFile {
-    /// Every key and value in a section, in file order.
+    /// Every key and value in a section, in file order (across duplicate `[Section]` blocks if any).
     public func entries(in section: String) -> [(key: String, value: String)] {
-        var inside = false
         var result: [(key: String, value: String)] = []
-        for line in lines {
-            let trimmed = line.trimmingCharacters(in: .whitespaces)
-            if trimmed.hasPrefix("[") {
-                inside = trimmed.caseInsensitiveCompare("[\(section)]") == .orderedSame
-                continue
+        for range in ranges(of: section) {
+            for line in lines[range] {
+                if let entry = Self.split(line) { result.append(entry) }
             }
-            guard inside, !trimmed.hasPrefix("#"), !trimmed.hasPrefix(";"), let eq = trimmed.firstIndex(of: "=") else { continue }
-            let key = trimmed[..<eq].trimmingCharacters(in: .whitespaces)
-            if !key.isEmpty { result.append((key, trimmed[trimmed.index(after: eq)...].trimmingCharacters(in: .whitespaces))) }
         }
         return result
     }
 
     /// The file at `url`, or an empty one when it doesn't exist yet.
     public static func read(_ url: URL, keyWidth: Int = 0, fallback: String = "") -> IniFile {
-        IniFile(text: contents(of: url) ?? fallback, keyWidth: keyWidth)
+        IniFile(text: (try? fileText(at: url)) ?? fallback, keyWidth: keyWidth)
     }
 
     /// The file at `url` with the separator the launcher writes, as sm-video.ini's "Key=value".
     public static func read(_ url: URL, separator: String, keyWidth: Int = 0, fallback: String = "") -> IniFile {
-        IniFile(text: contents(of: url) ?? fallback, separator: separator, keyWidth: keyWidth)
+        IniFile(text: (try? fileText(at: url)) ?? fallback, separator: separator, keyWidth: keyWidth)
     }
 
-    /// The file's text: UTF-8, or Latin-1, which reads any bytes, so a stray accent never makes a file look empty.
-    private static func contents(of url: URL) -> String? {
-        guard let data = try? Data(contentsOf: url) else { return nil }
-        return String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1)
+    /// Reads the file at `url`, returning an empty `IniFile` (or `fallback`) only when the file does not exist
+    /// (`ENOENT`). Permission, I/O, or other read errors are propagated so callers don't overwrite an unreadable file.
+    public static func contents(of url: URL, separator: String = " = ", keyWidth: Int = 0, fallback: String = "") throws -> IniFile {
+        IniFile(text: try fileText(at: url) ?? fallback, separator: separator, keyWidth: keyWidth)
+    }
+
+    /// The file's text (UTF-8, or Latin-1 fallback), returning `nil` only for `ENOENT` and throwing all other errors.
+    private static func fileText(at url: URL) throws -> String? {
+        do {
+            let data = try Data(contentsOf: url)
+            return String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1)
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+            return nil
+        } catch let error as NSError where isNoSuchFile(error) {
+            return nil
+        }
+    }
+
+    private static func isNoSuchFile(_ error: NSError) -> Bool {
+        if error.domain == NSPOSIXErrorDomain && error.code == Int(ENOENT) { return true }
+        if error.domain == NSCocoaErrorDomain && error.code == CocoaError.fileReadNoSuchFile.rawValue { return true }
+        return error.underlyingErrors.contains { isNoSuchFile($0 as NSError) }
     }
 
     /// Writes the file only when its text changed, so an untouched file keeps its date.

@@ -33,12 +33,14 @@ public enum BranchUpdateCheck {
         repo: UpstreamRepo,
         pinnedCommit: String,
         cache: inout [String: [ChangeEntry]],
+        token: String? = GitHubRelease.environmentToken,
         options: DownloadOptions = DownloadOptions(),
         now: Date = .now
     ) async throws -> BranchUpdateState {
-        let head = try await repo.latestCommit(options: options)
+        let head = try await repo.latestCommit(token: token, options: options)
         let changes = await UpstreamChangelog.commitChanges(
-            repo: repo, installedCommit: pinnedCommit, latestCommit: head.sha, latestDate: head.date, cache: &cache
+            repo: repo, installedCommit: pinnedCommit, latestCommit: head.sha, latestDate: head.date,
+            cache: &cache, token: token, options: options
         )
         return BranchUpdateState(head: head, changes: changes, checkedAt: now)
     }

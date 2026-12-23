@@ -45,6 +45,21 @@ struct TemporaryROMTests {
         TemporaryROM.inPlace(file).discard()
         #expect(read(file) == "rom")
     }
+
+    @Test func degenerateNamesUseSafeFallbackFilename() throws {
+        let root = try makeFolder()
+        defer { try? FileManager.default.removeItem(at: root) }
+        for bad in ["", ".", "..", "/", "a/..", "..."] {
+            let rom = try TemporaryROM.write(Data("rom".utf8), name: bad, root: root)
+            let folder = try #require(rom.folder)
+            #expect(rom.url.lastPathComponent == "rom.bin", "bad name '\(bad)' produced '\(rom.url.lastPathComponent)'")
+            #expect(rom.url.deletingLastPathComponent() == folder)
+            rom.discard()
+        }
+        let hidden = try TemporaryROM.write(Data("rom".utf8), name: ".hidden.gba", root: root)
+        #expect(hidden.url.lastPathComponent == "hidden.gba")
+        hidden.discard()
+    }
 }
 
 struct ProblemReportTests {

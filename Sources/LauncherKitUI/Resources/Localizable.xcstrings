@@ -131,16 +131,6 @@
         }
       }
     },
-    "Couldn’t look for a new version: %@": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Impossible de rechercher une nouvelle version : %@"
-          }
-        }
-      }
-    },
     "Delete %@?": {
       "localizations": {
         "fr": {

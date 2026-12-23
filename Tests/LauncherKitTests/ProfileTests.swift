@@ -17,6 +17,12 @@ struct ProfileNameTests {
         let date = Date(timeIntervalSince1970: 1_764_000_000)
         let utc = TimeZone(identifier: "UTC")!
         #expect(ProfileName.dated("Fusion: 1/2", date: date, timeZone: utc) == "Fusion- 1-2 – 2025-11-24 16-00")
+        #expect(ProfileName.dated(".", date: date, timeZone: utc) == "Profile – 2025-11-24 16-00")
+        #expect(ProfileName.dated("..", date: date, timeZone: utc) == "Profile – 2025-11-24 16-00")
+        #expect(ProfileName.dated(".hidden", date: date, timeZone: utc) == "hidden – 2025-11-24 16-00")
+        #expect(ProfileName.clean(".", fallback: "Game") == "Game")
+        #expect(ProfileName.clean("..", fallback: "Game") == "Game")
+        #expect(ProfileName.clean(".secret", fallback: "Game") == "secret")
     }
 }
 
@@ -140,5 +146,23 @@ struct ProfileFilesTests {
         defer { try? FileManager.default.removeItem(at: root) }
         try put("", at: root.appending(path: "saves/.DS_Store"))
         #expect(!ProfileFiles(SaveLayout()).hasSaves(game: root))
+    }
+
+    @Test func rollbackFailureKeepsHalfRestoredFolderIntact() throws {
+        let root = try makeFolder()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let saves = root.appending(path: "saves")
+        let kept = root.appending(path: "kept")
+        let keptSaves = kept.appending(path: "saves")
+        try put("existing", at: saves.appending(path: "a.sav"))
+        try put("kept-a", at: keptSaves.appending(path: "a.sav"))
+        try put("kept-b", at: keptSaves.appending(path: "b.sav"))
+
+        // a.sav already exists at destination so restoring a.sav fails while b.sav succeeds.
+        ProfileFiles.rollbackKeep(moved: ["a.sav", "b.sav"], from: keptSaves, to: saves, wholeFolder: false, kept: kept)
+
+        #expect(FileManager.default.fileExists(atPath: kept.path))
+        #expect(read(keptSaves.appending(path: "a.sav")) == "kept-a")
+        #expect(read(saves.appending(path: "b.sav")) == "kept-b")
     }
 }

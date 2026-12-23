@@ -1,5 +1,6 @@
 import DownloadKit
 import Foundation
+import os
 
 /// A GitHub repository that a launcher tracks for upstream game updates (releases or branch commits).
 public struct UpstreamRepo: Codable, Hashable, Sendable {
@@ -15,21 +16,51 @@ public struct UpstreamRepo: Codable, Hashable, Sendable {
     }
 
     public var page: URL {
-        URL(string: "https://github.com/\(owner)/\(repo)")!
+        Self.httpsRoot(host: "github.com").appending(component: owner).appending(component: repo)
     }
 
     public func pullRequestURL(_ number: Int) -> URL {
-        URL(string: "https://github.com/\(owner)/\(repo)/pull/\(number)")!
+        page.appending(component: "pull").appending(component: String(number))
     }
 
     public func commitURL(_ sha: String) -> URL {
-        URL(string: "https://github.com/\(owner)/\(repo)/commit/\(sha)")!
+        page.appending(component: "commit").appending(component: sha)
     }
 
     public func compareURL(from base: String, to head: String) -> URL {
-        let safeBase = base.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? base
-        let safeHead = head.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? head
-        return URL(string: "https://github.com/\(owner)/\(repo)/compare/\(safeBase)...\(safeHead)")!
+        page.appending(component: "compare").appending(component: "\(base)...\(head)")
+    }
+
+    func apiURL(pathComponents: [String], queryItems: [URLQueryItem]? = nil) -> URL {
+        var url = Self.httpsRoot(host: "api.github.com")
+            .appending(component: "repos")
+            .appending(component: owner)
+            .appending(component: repo)
+        for component in pathComponents {
+            url = url.appending(component: component)
+        }
+        if let queryItems, !queryItems.isEmpty {
+            url.append(queryItems: queryItems)
+        }
+        return url
+    }
+
+    static func githubOptions(_ options: DownloadOptions, token: String?) -> DownloadOptions {
+        var opts = options
+        if opts.headers["Accept"] == nil {
+            opts.headers["Accept"] = "application/vnd.github+json"
+        }
+        if let token, !token.isEmpty, opts.headers["Authorization"] == nil {
+            opts.headers["Authorization"] = "Bearer \(token)"
+        }
+        return opts
+    }
+
+    private static func httpsRoot(host: String) -> URL {
+        var components = URLComponents()
+        components.scheme = "https"
+        components.host = host
+        return components.url ?? URL(filePath: "/")
     }
 
     /// Releases newest first (drafts excluded; prereleases included when `includePrereleases` is true).
@@ -80,14 +111,9 @@ public struct UpstreamRepo: Codable, Hashable, Sendable {
         token: String? = GitHubRelease.environmentToken,
         options: DownloadOptions = DownloadOptions()
     ) async throws -> BranchHead {
-        var opts = options
-        opts.headers["Accept"] = "application/vnd.github+json"
-        if let token, !token.isEmpty {
-            opts.headers["Authorization"] = "Bearer \(token)"
-        }
+        let opts = Self.githubOptions(options, token: token)
         if let target = branch ?? self.branch, !target.isEmpty {
-            let encodedBranch = target.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? target
-            let url = URL(string: "https://api.github.com/repos/\(owner)/\(repo)/commits/\(encodedBranch)")!
+            let url = apiURL(pathComponents: ["commits", target])
             do {
                 let data = try await Download.data(from: url, options: opts)
                 return try Self.decodeBranchHead(data)
@@ -95,7 +121,7 @@ public struct UpstreamRepo: Codable, Hashable, Sendable {
                 // Fall through to the repository's default branch when the assumed branch name doesn't exist.
             }
         }
-        let defaultURL = URL(string: "https://api.github.com/repos/\(owner)/\(repo)/commits?per_page=1")!
+        let defaultURL = apiURL(pathComponents: ["commits"], queryItems: [URLQueryItem(name: "per_page", value: "1")])
         let data = try await Download.data(from: defaultURL, options: opts)
         return try decodeBranchHeadList(data)
     }
@@ -108,9 +134,29 @@ public struct UpstreamRepo: Codable, Hashable, Sendable {
     func decodeBranchHeadList(_ data: Data) throws -> BranchHead {
         let list = try JSONDecoder().decode([CommitResponse].self, from: data)
         guard let first = list.first else {
-            throw DownloadError.badResponse(URL(string: "https://api.github.com/repos/\(owner)/\(repo)/commits?per_page=1")!)
+            throw DownloadError.badResponse(apiURL(pathComponents: ["commits"], queryItems: [URLQueryItem(name: "per_page", value: "1")]))
         }
         return first.branchHead
+    }
+
+    private static let dateParsers = OSAllocatedUnfairLock(uncheckedState: (
+        standard: makeISO8601(fractionalSeconds: false),
+        fractional: makeISO8601(fractionalSeconds: true)
+    ))
+
+    private static func makeISO8601(fractionalSeconds: Bool) -> ISO8601DateFormatter {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = fractionalSeconds
+            ? [.withInternetDateTime, .withFractionalSeconds]
+            : [.withInternetDateTime]
+        return formatter
+    }
+
+    static func parseISO8601Date(_ text: String?) -> Date? {
+        guard let text else { return nil }
+        return dateParsers.withLock { formatters in
+            formatters.fractional.date(from: text) ?? formatters.standard.date(from: text)
+        }
     }
 
     private struct CommitResponse: Decodable {
@@ -125,7 +171,7 @@ public struct UpstreamRepo: Codable, Hashable, Sendable {
 
         var branchHead: BranchHead {
             let dateText = commit.committer?.date ?? commit.author?.date
-            let date = dateText.flatMap { ISO8601DateFormatter().date(from: $0) }
+            let date = UpstreamRepo.parseISO8601Date(dateText)
             return BranchHead(sha: sha, date: date, message: commit.message)
         }
     }

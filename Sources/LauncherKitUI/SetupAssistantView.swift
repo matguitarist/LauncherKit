@@ -65,11 +65,11 @@ public struct SetupAssistantProgress: Equatable, Sendable {
     }
 
     public mutating func goBack() {
-        if canGoBack { currentIndex -= 1 }
+        if canGoBack { currentIndex = max(0, currentIndex - 1) }
     }
 
     public mutating func advance() {
-        if currentIndex + 1 < steps.count { currentIndex += 1 }
+        if currentIndex + 1 < steps.count { currentIndex = min(steps.count - 1, currentIndex + 1) }
     }
 }
 
@@ -78,6 +78,8 @@ public struct SetupAssistantProgress: Equatable, Sendable {
 public struct SetupAssistantView<StepContent: View>: View {
     let steps: [SetupStep]
     @Binding var currentIndex: Int
+    let accent: Color
+    let onAccent: Color
     let stateForStep: (SetupStep) -> SetupStepState
     let onSkip: (() -> Void)?
     let onFinish: () -> Void
@@ -86,6 +88,8 @@ public struct SetupAssistantView<StepContent: View>: View {
     public init(
         steps: [SetupStep],
         currentIndex: Binding<Int>,
+        accent: Color = .accentColor,
+        onAccent: Color = .white,
         stateForStep: @escaping (SetupStep) -> SetupStepState,
         onSkip: (() -> Void)? = nil,
         onFinish: @escaping () -> Void,
@@ -93,14 +97,21 @@ public struct SetupAssistantView<StepContent: View>: View {
     ) {
         self.steps = steps
         _currentIndex = currentIndex
+        self.accent = accent
+        self.onAccent = onAccent
         self.stateForStep = stateForStep
         self.onSkip = onSkip
         self.onFinish = onFinish
         self.stepContent = stepContent
     }
 
+    private var clampedIndex: Int {
+        guard !steps.isEmpty else { return 0 }
+        return min(max(0, currentIndex), steps.count - 1)
+    }
+
     private var progress: SetupAssistantProgress {
-        SetupAssistantProgress(steps: steps, currentIndex: currentIndex)
+        SetupAssistantProgress(steps: steps, currentIndex: clampedIndex)
     }
 
     public var body: some View {
@@ -117,7 +128,7 @@ public struct SetupAssistantView<StepContent: View>: View {
                     if let current {
                         VStack(alignment: .leading, spacing: 4) {
                             HStack(spacing: 8) {
-                                let stepNum = "\(currentIndex + 1)"
+                                let stepNum = "\(clampedIndex + 1)"
                                 let totalSteps = "\(steps.count)"
                                 Text("Step \(stepNum) of \(totalSteps)", bundle: .module)
                                     .font(.caption.weight(.medium))
@@ -161,7 +172,7 @@ public struct SetupAssistantView<StepContent: View>: View {
             Divider()
 
             HStack(spacing: 12) {
-                if currentIndex == 0, let onSkip {
+                if clampedIndex == 0, let onSkip {
                     Button {
                         onSkip()
                     } label: {
@@ -175,7 +186,7 @@ public struct SetupAssistantView<StepContent: View>: View {
 
                 if progress.canGoBack {
                     Button {
-                        currentIndex -= 1
+                        currentIndex = max(0, clampedIndex - 1)
                     } label: {
                         Text("Back", bundle: .module)
                     }
@@ -185,8 +196,8 @@ public struct SetupAssistantView<StepContent: View>: View {
                 Button {
                     if progress.isLastStep {
                         onFinish()
-                    } else {
-                        currentIndex += 1
+                    } else if !steps.isEmpty {
+                        currentIndex = min(steps.count - 1, clampedIndex + 1)
                     }
                 } label: {
                     if progress.isLastStep {
@@ -208,7 +219,7 @@ public struct SetupAssistantView<StepContent: View>: View {
         VStack(alignment: .leading, spacing: 8) {
             ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in
                 let state = stateForStep(step)
-                let isCurrent = index == currentIndex
+                let isCurrent = index == clampedIndex
                 HStack(spacing: 10) {
                     stepBadge(index: index, state: state, isCurrent: isCurrent)
                     VStack(alignment: .leading, spacing: 2) {
@@ -227,7 +238,7 @@ public struct SetupAssistantView<StepContent: View>: View {
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 8)
-                .background(isCurrent ? Color.accentColor.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 8))
+                .background(isCurrent ? accent.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 8))
             }
             Spacer()
         }
@@ -252,9 +263,9 @@ public struct SetupAssistantView<StepContent: View>: View {
         case .pending:
             Text("\(index + 1)")
                 .font(.caption.monospacedDigit().weight(.semibold))
-                .foregroundStyle(isCurrent ? .white : .secondary)
+                .foregroundStyle(isCurrent ? onAccent : .secondary)
                 .frame(width: 20, height: 20)
-                .background(isCurrent ? Color.accentColor : Color.secondary.opacity(0.2), in: Circle())
+                .background(isCurrent ? accent : Color.secondary.opacity(0.2), in: Circle())
         }
     }
 }

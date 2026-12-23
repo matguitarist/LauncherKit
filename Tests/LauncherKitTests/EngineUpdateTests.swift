@@ -45,6 +45,19 @@ import Testing
         #expect(state.update(installedTag: "v0.1.1", pinnedCommit: "pin")?.tag == "shared-build-20261205")
     }
 
+    @Test func maintenanceBackportPublishedLaterDoesNotHideNewerVersion() async throws {
+        let state = try await EngineUpdateCheck.state(
+            releases: [release("v2.4.19"), release("v2.5.0"), release("v2.4.18")],
+            pinnedCommit: "pin",
+            now: now,
+            position: { tag in #expect(tag == "v2.5.0"); return .ahead },
+            commit: { "commit-of-\($0)" }
+        )
+        #expect(state.update?.tag == "v2.5.0")
+        #expect(state.update(installedTag: "v2.4.19", pinnedCommit: "pin")?.tag == "v2.5.0")
+        #expect(state.update(installedTag: "v2.5.0", pinnedCommit: "pin") == nil)
+    }
+
     @Test func anotherPinMakesTheAnswerOutOfDate() async throws {
         let state = try await state(["v2.4.19"], position: .ahead)
         #expect(state.update(installedTag: nil, pinnedCommit: "new-pin") == nil)

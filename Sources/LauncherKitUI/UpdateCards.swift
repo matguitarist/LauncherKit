@@ -66,7 +66,7 @@ public struct UpdateCard: View {
                     }
                     HStack(spacing: 8) {
                         if let published {
-                            Text(published.formatted(date: .abbreviated, time: .omitted))
+                            Text(published.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(.app)))
                                 .foregroundStyle(.secondary)
                         }
                         if isTest {
@@ -116,7 +116,7 @@ public struct VersionChangelogSection: View {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(verbatim: version.tag).font(.subheadline.weight(.semibold))
                 if let published = version.published {
-                    Text(published.formatted(date: .abbreviated, time: .omitted))
+                    Text(published.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(.app)))
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
@@ -252,131 +252,6 @@ public struct ChangeListView: View {
     }
 }
 
-/// Markdown release notes laid out as headings, paragraphs, and bullets.
-public struct ReleaseNotesBody: View {
-    let text: String
-    let versionTag: String?
-
-    public init(text: String, versionTag: String? = nil) {
-        self.text = text
-        self.versionTag = versionTag
-    }
-
-    public var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ForEach(Array(ReleaseNotes.blocks(text).enumerated()), id: \.offset) { _, block in
-                switch block {
-                case .heading(let heading):
-                    if let versionTag, heading.contains(versionTag) {
-                        EmptyView()
-                    } else {
-                        Text(inlineMarkdown(heading))
-                            .font(.subheadline.bold())
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                case .paragraph(let paragraph):
-                    Text(inlineMarkdown(paragraph))
-                        .fixedSize(horizontal: false, vertical: true)
-                        .textSelection(.enabled)
-                case .bullet(let bullet):
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text(verbatim: "•")
-                            .foregroundStyle(.secondary)
-                            .accessibilityHidden(true)
-                        Text(inlineMarkdown(bullet))
-                            .fixedSize(horizontal: false, vertical: true)
-                            .textSelection(.enabled)
-                    }
-                }
-            }
-        }
-    }
-
-    private func inlineMarkdown(_ text: String) -> AttributedString {
-        (try? AttributedString(markdown: text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)))
-            ?? AttributedString(text)
-    }
-}
-
-/// Modal What's New sheet showing one or more `VersionChanges`, with optional GitHub link and Update action.
-public struct WhatsNewSheet: View {
-    @Environment(\.dismiss) private var dismiss
-    let title: String
-    let installedVersion: String?
-    let versions: [VersionChanges]
-    let repo: UpstreamRepo?
-    let accentText: Color
-    let onUpdate: (() -> Void)?
-
-    public init(
-        title: String,
-        installedVersion: String? = nil,
-        versions: [VersionChanges],
-        repo: UpstreamRepo? = nil,
-        accentText: Color = .accentColor,
-        onUpdate: (() -> Void)? = nil
-    ) {
-        self.title = title
-        self.installedVersion = installedVersion
-        self.versions = versions
-        self.repo = repo
-        self.accentText = accentText
-        self.onUpdate = onUpdate
-    }
-
-    public var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.title2.bold())
-                if let installedVersion {
-                    Text("You have \(installedVersion).", bundle: .module)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .padding(20)
-            Divider()
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    if versions.isEmpty {
-                        Text("No changes listed.", bundle: .module)
-                            .foregroundStyle(.secondary)
-                    }
-                    ForEach(versions) { version in
-                        VersionChangelogSection(version: version, repo: repo, accentText: accentText)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(20)
-            }
-            .modifier(FitsScrollContent(maxHeight: 420))
-            Divider()
-            HStack {
-                if let page = versions.first?.page ?? repo?.page {
-                    Link(destination: page) {
-                        Text("View on GitHub", bundle: .module)
-                    }
-                }
-                Spacer()
-                if let onUpdate {
-                    Button { dismiss() } label: { Text("Later", bundle: .module) }
-                        .keyboardShortcut(.cancelAction)
-                    Button {
-                        dismiss()
-                        onUpdate()
-                    } label: { Text("Update Now", bundle: .module) }
-                        .keyboardShortcut(.defaultAction)
-                } else {
-                    Button { dismiss() } label: { Text("Done", bundle: .module) }
-                        .keyboardShortcut(.defaultAction)
-                }
-            }
-            .padding(20)
-        }
-        .frame(width: 560)
-        .noInitialFocus()
-    }
-}
-
 /// Quiet footer showing when the launcher last checked for a new version, or why it couldn't.
 public struct UpdateCheckStatus: View {
     let isChecking: Bool
@@ -406,15 +281,20 @@ public struct UpdateCheckStatus: View {
                     Image(systemName: "wifi.exclamationmark")
                 }
             } else if let lastChecked {
-                let relative = lastChecked.formatted(.relative(presentation: .named))
-                Label {
-                    if updateAvailable {
-                        Text("Checked \(relative)", bundle: .module)
-                    } else {
-                        Text("Up to date. Checked \(relative)", bundle: .module)
+                TimelineView(.periodic(from: .now, by: 60)) { context in
+                    let relative = lastChecked.formatted(
+                        Date.RelativeFormatStyle(presentation: .named).locale(.app)
+                    )
+                    let _ = context.date
+                    Label {
+                        if updateAvailable {
+                            Text("Checked \(relative)", bundle: .module)
+                        } else {
+                            Text("Up to date. Checked \(relative)", bundle: .module)
+                        }
+                    } icon: {
+                        Image(systemName: "checkmark.circle")
                     }
-                } icon: {
-                    Image(systemName: "checkmark.circle")
                 }
             }
         }
@@ -437,17 +317,5 @@ private struct TestBuildPill: View {
         .padding(.horizontal, 8)
         .padding(.vertical, 2)
         .background(.quaternary.opacity(0.6), in: Capsule())
-    }
-}
-
-private struct FitsScrollContent: ViewModifier {
-    let maxHeight: CGFloat
-
-    func body(content: Content) -> some View {
-        if #available(macOS 15, *) {
-            content.fitsContent(max: maxHeight)
-        } else {
-            content.frame(maxHeight: maxHeight)
-        }
     }
 }

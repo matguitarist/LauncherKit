@@ -22,6 +22,7 @@ public struct SaveBackupsSheet<Extra: View>: View {
     @State private var selection: URL?
     @State private var confirmRestore: URL?
     @State private var choosingFile = false
+    @State private var localError: String?
 
     public init(profileName: String, folder: URL, layout: SaveLayout, isPlaying: Bool, isBusy: Bool,
                 message: String?, error: String?, emptyMessage: String? = nil,
@@ -65,8 +66,13 @@ public struct SaveBackupsSheet<Extra: View>: View {
                     Button { NSWorkspace.shared.activateFileViewerSelecting([backup.url]) } label: { Text("Show in Finder", bundle: .module) }
                     Divider()
                     Button {
-                        try? FileManager.default.trashItem(at: backup.url, resultingItemURL: nil)
-                        reload()
+                        localError = nil
+                        do {
+                            try FileManager.default.trashItem(at: backup.url, resultingItemURL: nil)
+                        } catch {
+                            localError = error.localizedDescription
+                        }
+                        Task { await reload() }
                     } label: { Text("Move to Trash", bundle: .module) }
                 }
             }
@@ -80,9 +86,10 @@ public struct SaveBackupsSheet<Extra: View>: View {
                 }
             }
             .frame(minWidth: 560, maxWidth: .infinity, minHeight: 280, maxHeight: 280)
-            if let text = error ?? message {
+            let activeError = error ?? localError
+            if let text = activeError ?? message {
                 Divider()
-                Label(text, systemImage: error == nil ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                Label(text, systemImage: activeError == nil ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
                     .symbolRenderingMode(.multicolor)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 16)
@@ -90,7 +97,10 @@ public struct SaveBackupsSheet<Extra: View>: View {
             }
             Divider()
             HStack(spacing: 12) {
-                Button { Task { await backUp(); reload() } } label: { Text("Back Up Now", bundle: .module) }
+                Button {
+                    localError = nil
+                    Task { await backUp(); await reload() }
+                } label: { Text("Back Up Now", bundle: .module) }
                     .help(String(localized: "Zip this profile's saves (⌘B)", bundle: .module))
                 Button { choosingFile = true } label: { Text("Restore from File…", bundle: .module) }
                     .help(String(localized: "Restore saves from a zip, such as a backup from another Mac", bundle: .module))
@@ -111,27 +121,41 @@ public struct SaveBackupsSheet<Extra: View>: View {
             .padding(16)
             .fixedSize(horizontal: true, vertical: false)
         }
-        .confirmationDialog(Text("Restore these saves?", bundle: .module),
-                            isPresented: Binding(get: { confirmRestore != nil }, set: { if !$0 { confirmRestore = nil } })) {
+        .confirmationDialog(
+            Text("Restore these saves?", bundle: .module),
+            isPresented: Binding(get: { confirmRestore != nil }, set: { if !$0 { confirmRestore = nil } }),
+            presenting: confirmRestore
+        ) { zip in
             Button {
-                if let zip = confirmRestore { Task { await restore(zip); reload() } }
+                localError = nil
+                Task {
+                    let accessed = zip.startAccessingSecurityScopedResource()
+                    defer { if accessed { zip.stopAccessingSecurityScopedResource() } }
+                    await restore(zip)
+                    await reload()
+                }
             } label: { Text("Restore", bundle: .module) }
             .keyboardShortcut(.defaultAction)
             Button(role: .cancel) {} label: { Text("Cancel", bundle: .module) }
-        } message: {
+        } message: { _ in
             Text("The current saves of \(profileName) are replaced. They're backed up first, so you can go back.", bundle: .module)
         }
         .fileImporter(isPresented: $choosingFile, allowedContentTypes: [.zip]) { result in
             if case .success(let url) = result { confirmRestore = url }
         }
         .onExitCommand { dismiss() }
-        .task { reload() }
-        .onChange(of: isBusy) { if !isBusy { reload() } }
+        .task { await reload() }
+        .onChange(of: isBusy) { if !isBusy { Task { await reload() } } }
         .noInitialFocus()
     }
 
-    private func reload() {
-        backups = SaveBackup(layout).list(in: folder)
-        if let selection, !backups.contains(where: { $0.url == selection }) { self.selection = nil }
+    private func reload() async {
+        let layout = self.layout
+        let folder = self.folder
+        let loaded = await Task.detached(priority: .utility) {
+            SaveBackup(layout).list(in: folder)
+        }.value
+        backups = loaded
+        if let selection, !loaded.contains(where: { $0.url == selection }) { self.selection = nil }
     }
 }

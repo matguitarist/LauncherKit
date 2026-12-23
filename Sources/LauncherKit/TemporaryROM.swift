@@ -28,7 +28,7 @@ public struct TemporaryROM: Sendable, Equatable {
         do {
             try fm.createDirectory(at: root, withIntermediateDirectories: true)
             try fm.createDirectory(at: folder, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
-            let file = folder.appending(path: (name as NSString).lastPathComponent)
+            let file = folder.appending(path: Self.safeFilename(name))
             guard fm.createFile(atPath: file.path, contents: bytes, attributes: [.posixPermissions: 0o600]) else {
                 throw CocoaError(.fileWriteUnknown)
             }
@@ -37,6 +37,17 @@ public struct TemporaryROM: Sendable, Equatable {
             try? fm.removeItem(at: folder)
             throw error
         }
+    }
+
+    /// Sanitizes a ROM filename to a single safe component, falling back to `"rom.bin"` for degenerate names.
+    static func safeFilename(_ name: String) -> String {
+        var component = (name as NSString).lastPathComponent
+        let scalars = component.unicodeScalars.filter {
+            !CharacterSet.controlCharacters.contains($0) && $0 != "/" && $0 != ":"
+        }
+        component = String(String.UnicodeScalarView(scalars)).trimmingCharacters(in: .whitespaces)
+        component = String(component.drop(while: { $0 == "." }))
+        return component.isEmpty ? "rom.bin" : component
     }
 
     /// Deletes the private copy. A ROM passed in place is left alone.

@@ -50,6 +50,25 @@ import Testing
 
         let listHead = try repo.decodeBranchHeadList(Data("[\(json)]".utf8))
         #expect(listHead == head)
+
+        let fractionalJSON = """
+        {
+          "sha": "abcdef1234567890abcdef1234567890abcdef12",
+          "commit": {
+            "message": "With fractional timestamp",
+            "committer": { "date": "2026-12-10T12:34:56.789Z" }
+          }
+        }
+        """
+        let fractionalHead = try UpstreamRepo.decodeBranchHead(Data(fractionalJSON.utf8))
+        #expect(fractionalHead.date != nil)
+    }
+
+    @Test func safeURLConstructionEncodesSpecialCharacters() {
+        #expect(repo.page.absoluteString == "https://github.com/example/recomp")
+        #expect(repo.commitURL("abc123").absoluteString == "https://github.com/example/recomp/commit/abc123")
+        #expect(repo.compareURL(from: "release/1.0", to: "v1.1").absoluteString == "https://github.com/example/recomp/compare/release%2F1.0...v1.1")
+        #expect(repo.apiURL(pathComponents: ["commits", "refs", "tags", "v1.0/rc1"]).absoluteString == "https://api.github.com/repos/example/recomp/commits/refs/tags/v1.0%2Frc1")
     }
 
     @Test func changelogParsesCommitMessagesNewestFirst() {

@@ -44,7 +44,10 @@ public struct EngineUpdateState: Codable, Equatable, Sendable {
     public func update(installedTag: String?, pinnedCommit: String) -> EngineUpdate? {
         guard pinnedCommit == self.pinnedCommit, let update else { return nil }
         guard let installedTag else { return update }
-        // The order of publication first: tags aren't always version numbers ("shared-build-20261205").
+        if EngineUpdateCheck.isVersionTag(installedTag), EngineUpdateCheck.isVersionTag(update.tag) {
+            return ReleaseVersion.isNewer(update.tag, than: installedTag) ? update : nil
+        }
+        // The order of publication when tags aren't version numbers ("shared-build-20261205").
         if let installed = releases.firstIndex(where: { $0.tag == installedTag }),
            let offered = releases.firstIndex(where: { $0.tag == update.tag }) {
             return offered < installed ? update : nil
@@ -73,16 +76,47 @@ public enum EngineUpdateCheck {
         repo: UpstreamRepo,
         pinnedCommit: String,
         limit: Int = 20,
+        includePrereleases: Bool = false,
         token: String? = GitHubRelease.environmentToken,
         options: DownloadOptions = DownloadOptions(),
         now: Date = .now
     ) async throws -> EngineUpdateState {
-        let releases = try await repo.releases(limit: limit, includePrereleases: false, token: token, options: options)
+        // Fetch at least 100 releases in one API call so stable releases buried behind >20 nightlies are still found.
+        let initialLimit = max(limit, 100)
+        var raw = try await GitHubRelease.all(owner: repo.owner, repo: repo.repo, limit: initialLimit, token: token, options: options)
+        var releases = UpstreamRepo.offered(raw, includePrereleases: includePrereleases)
+        if !includePrereleases, releases.count < limit, raw.count == initialLimit {
+            raw = try await GitHubRelease.all(owner: repo.owner, repo: repo.repo, limit: max(limit * 10, 300), token: token, options: options)
+            releases = UpstreamRepo.offered(raw, includePrereleases: false)
+        }
+        releases = Array(releases.prefix(limit))
         return try await state(
             releases: releases, pinnedCommit: pinnedCommit, now: now,
             position: { try await position(of: $0, from: pinnedCommit, in: repo, token: token, options: options) },
             commit: { try await commit(of: $0, in: repo, token: token, options: options) }
         )
+    }
+
+    /// True when `tag` starts with a version digit (with optional leading `v`/`V`), distinguishing semver tags
+    /// from non-version tags like `"shared-build-20261205"`.
+    static func isVersionTag(_ tag: String) -> Bool {
+        let trimmed = ReleaseVersion.trimmed(tag)
+        guard let first = trimmed.first else { return false }
+        return first.isASCII && first.isNumber
+    }
+
+    /// Picks the newest release: when tags are versioned, compares `ReleaseVersion` so a maintenance backport
+    /// published after a newer minor release never hides the newer release; otherwise preserves publication order.
+    static func newestRelease(in releases: [GitHubRelease]) -> GitHubRelease? {
+        guard let first = releases.first else { return nil }
+        guard isVersionTag(first.tag) else { return first }
+        var best = first
+        for release in releases.dropFirst() where isVersionTag(release.tag) {
+            if ReleaseVersion.isNewer(release.tag, than: best.tag) {
+                best = release
+            }
+        }
+        return best
     }
 
     /// The answer for `releases` (newest first), with GitHub's two other questions passed in for tests.
@@ -94,7 +128,7 @@ public enum EngineUpdateCheck {
         commit: (String) async throws -> String
     ) async throws -> EngineUpdateState {
         var update: EngineUpdate?
-        if let newest = releases.first, try await position(newest.tag) == .ahead {
+        if let newest = newestRelease(in: releases), try await position(newest.tag) == .ahead {
             update = EngineUpdate(tag: newest.tag, commit: try await commit(newest.tag), published: newest.published, page: newest.page)
         }
         let notes = releases.map { release in
@@ -108,30 +142,21 @@ public enum EngineUpdateCheck {
 
     static func position(of tag: String, from base: String, in repo: UpstreamRepo, token: String?,
                          options: DownloadOptions) async throws -> Position {
-        let range = "\(escaped(base))...\(escaped(tag))"
-        return try decodePosition(try await get("compare/\(range)?per_page=1", in: repo, token: token, options: options))
+        let url = repo.apiURL(pathComponents: ["compare", "\(base)...\(tag)"],
+                              queryItems: [URLQueryItem(name: "per_page", value: "1")])
+        return try decodePosition(try await Download.data(from: url, options: UpstreamRepo.githubOptions(options, token: token)))
     }
 
     /// The commit of exactly this tag. Never the default branch's, unlike `UpstreamRepo.latestCommit`.
     static func commit(of tag: String, in repo: UpstreamRepo, token: String?, options: DownloadOptions) async throws -> String {
-        try UpstreamRepo.decodeBranchHead(
-            try await get("commits/\(escaped("refs/tags/" + tag))", in: repo, token: token, options: options)
+        let url = repo.apiURL(pathComponents: ["commits", "refs", "tags", tag])
+        return try UpstreamRepo.decodeBranchHead(
+            try await Download.data(from: url, options: UpstreamRepo.githubOptions(options, token: token))
         ).sha
     }
 
     static func decodePosition(_ data: Data) throws -> Position {
         struct Compare: Decodable { let status: Position }
         return try JSONDecoder().decode(Compare.self, from: data).status
-    }
-
-    private static func escaped(_ ref: String) -> String {
-        ref.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ref
-    }
-
-    private static func get(_ path: String, in repo: UpstreamRepo, token: String?, options: DownloadOptions) async throws -> Data {
-        var options = options
-        options.headers["Accept"] = "application/vnd.github+json"
-        if let token, !token.isEmpty { options.headers["Authorization"] = "Bearer \(token)" }
-        return try await Download.data(from: URL(string: "https://api.github.com/repos/\(repo.owner)/\(repo.repo)/\(path)")!, options: options)
     }
 }

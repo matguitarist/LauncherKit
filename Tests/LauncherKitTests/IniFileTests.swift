@@ -64,4 +64,40 @@ struct IniFileTests {
         ini.set("Scale", to: "3", in: "General")
         #expect(ini.text == "[General]\nScale = 3\n")
     }
+
+    @Test func emptyTextStaysEmpty() {
+        #expect(IniFile(text: "").text == "")
+        #expect(IniFile(text: "\n\n").text == "")
+    }
+
+    @Test func duplicateSectionsAreConsistentAcrossValueSetEntriesAndRemove() {
+        let raw = "[Graphics]\nScale = 1\nVSync = 0\n\n[Sound]\nVolume = 80\n\n[graphics]\nScale = 2\n"
+        var ini = IniFile(text: raw)
+        #expect(ini.sections == ["Graphics", "Sound"])
+        #expect(ini.value("Scale", in: "Graphics") == "2")
+        #expect(ini.entries(in: "Graphics").map(\.value) == ["1", "0", "2"])
+
+        ini.set("Scale", to: "3", in: "Graphics")
+        #expect(ini.value("Scale", in: "Graphics") == "3")
+        #expect(ini.entries(in: "Graphics").filter { $0.key.lowercased() == "scale" }.map(\.value) == ["3", "3"])
+
+        ini.remove("Scale", in: "Graphics")
+        #expect(ini.value("Scale", in: "Graphics") == nil)
+        #expect(ini.entries(in: "Graphics").map(\.key) == ["VSync"])
+        #expect(ini.value("Volume", in: "Sound") == "80")
+    }
+
+    @Test func contentsPropagatesNonENOENTReadErrors() throws {
+        let root = try makeFolder()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let missing = root.appending(path: "missing.ini")
+        #expect(try IniFile.contents(of: missing, fallback: "[A]\nk = 1\n").value("k", in: "A") == "1")
+
+        // A directory at the INI path produces a non-ENOENT read error, which must propagate.
+        let folder = root.appending(path: "not-a-file.ini")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        #expect(throws: (any Error).self) {
+            _ = try IniFile.contents(of: folder)
+        }
+    }
 }

@@ -157,14 +157,8 @@ public enum UpstreamChangelog {
         token: String? = GitHubRelease.environmentToken,
         options: DownloadOptions = DownloadOptions()
     ) async throws -> [ChangeEntry] {
-        var opts = options
-        opts.headers["Accept"] = "application/vnd.github+json"
-        if let token, !token.isEmpty {
-            opts.headers["Authorization"] = "Bearer \(token)"
-        }
-        let safeBase = base.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? base
-        let safeHead = head.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? head
-        let url = URL(string: "https://api.github.com/repos/\(repo.owner)/\(repo.repo)/compare/\(safeBase)...\(safeHead)")!
+        let opts = UpstreamRepo.githubOptions(options, token: token)
+        let url = repo.apiURL(pathComponents: ["compare", "\(base)...\(head)"])
         let data = try await Download.data(from: url, options: opts)
         return entries(messages: try decodeCompareMessages(data), repo: repo)
     }
@@ -215,10 +209,12 @@ public enum UpstreamChangelog {
         offered: [GitHubRelease],
         all: [GitHubRelease],
         cache: inout [String: [ChangeEntry]],
+        token: String? = GitHubRelease.environmentToken,
+        options: DownloadOptions = DownloadOptions(),
         fetch: ((String, String) async throws -> [ChangeEntry])? = nil
     ) async -> [VersionChanges] {
         let fetchCommits = fetch ?? { base, head in
-            try await Self.fetchCommits(in: repo, from: base, to: head)
+            try await Self.fetchCommits(in: repo, from: base, to: head, token: token, options: options)
         }
         var out: [VersionChanges] = []
         for step in steps(installed: installed, offered: offered, all: all) {
@@ -265,11 +261,13 @@ public enum UpstreamChangelog {
         latestDate: Date? = nil,
         isPrerelease: Bool = true,
         cache: inout [String: [ChangeEntry]],
+        token: String? = GitHubRelease.environmentToken,
+        options: DownloadOptions = DownloadOptions(),
         fetch: ((String, String) async throws -> [ChangeEntry])? = nil
     ) async -> VersionChanges? {
         guard !installedCommit.isEmpty, !latestCommit.isEmpty, installedCommit != latestCommit else { return nil }
         let fetchCommits = fetch ?? { base, head in
-            try await Self.fetchCommits(in: repo, from: base, to: head)
+            try await Self.fetchCommits(in: repo, from: base, to: head, token: token, options: options)
         }
         let key = "\(installedCommit)...\(latestCommit)"
         var changes = cache[key]

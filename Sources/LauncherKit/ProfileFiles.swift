@@ -72,16 +72,36 @@ public struct ProfileFiles: Sendable {
                 }
             }
         } catch {
-            // Put back the files already moved, then drop the half-kept folder.
-            for name in moved { try? fm.moveItem(at: keptSaves.appending(path: name), to: saves.appending(path: name)) }
-            if case .wholeFolder = layout.files, !fm.fileExists(atPath: saves.path), fm.fileExists(atPath: keptSaves.path) {
-                try? fm.moveItem(at: keptSaves, to: saves)
-            }
-            // The folder is the one made above, never one that was there.
-            try? fm.removeItem(at: kept)
+            // Put back the files already moved, and drop the half-kept folder only if every rollback succeeded.
+            let wholeFolder: Bool
+            if case .wholeFolder = layout.files { wholeFolder = true } else { wholeFolder = false }
+            Self.rollbackKeep(moved: moved, from: keptSaves, to: saves, wholeFolder: wholeFolder, kept: kept)
             throw error
         }
         return kept
+    }
+
+    static func rollbackKeep(moved: [String], from keptSaves: URL, to saves: URL, wholeFolder: Bool, kept: URL) {
+        let fm = FileManager.default
+        var allRestored = true
+        for name in moved {
+            do {
+                try fm.moveItem(at: keptSaves.appending(path: name), to: saves.appending(path: name))
+            } catch {
+                allRestored = false
+            }
+        }
+        if wholeFolder, !fm.fileExists(atPath: saves.path), fm.fileExists(atPath: keptSaves.path) {
+            do {
+                try fm.moveItem(at: keptSaves, to: saves)
+            } catch {
+                allRestored = false
+            }
+        }
+        // Only delete the newly created folder if every moved save returned cleanly.
+        if allRestored {
+            try? fm.removeItem(at: kept)
+        }
     }
 
     /// Makes `url`, or "name 2", "name 3" beside it when taken, and returns the one made. Creating without

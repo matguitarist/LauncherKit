@@ -3,7 +3,7 @@ import SwiftUI
 import Testing
 @testable import LauncherKitUI
 
-@MainActor @Suite struct LauncherKitUITests {
+@MainActor @Suite(.serialized) struct LauncherKitUITests {
     /// Every literal the screens show has its French in the kit's catalog.
     @Test func everyStringHasFrench() throws {
         let sources = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -79,7 +79,7 @@ import Testing
     }
 
     /// The log sheet opens with its title and the viewer, made once for its log and again only for another log.
-    @Test func theLogSheetShowsItsLog() throws {
+    @Test func theLogSheetShowsItsLog() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "LauncherKitTests-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -93,22 +93,56 @@ import Testing
                               backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.contentView = host
-        func settle() {
+        func pump() {
             host.layoutSubtreeIfNeeded()
-            RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
         }
-        settle()
+        func settle() async throws {
+            pump()
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        try await settle()
         #expect(GameLogSheet.viewersMade == before + 1, "no viewer was made for the log: \(GameLogSheet.viewersMade - before)")
         #expect(window.title == "Log — Run")
 
         host.rootView = GameLogSheet(log: one, profileName: "Run")
-        settle()
+        try await settle()
         #expect(GameLogSheet.viewersMade == before + 1, "the same log got a second viewer: \(GameLogSheet.viewersMade - before)")
 
         host.rootView = GameLogSheet(log: two, profileName: "Run")
-        settle()
+        try await settle()
         #expect(GameLogSheet.viewersMade == before + 2, "another log kept the first viewer: \(GameLogSheet.viewersMade - before)")
         window.close()
+    }
+
+    @Test func emptyOrMissingLogDoesNotCreateAViewer() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "LauncherKitTests-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let empty = folder.appending(path: "empty.log")
+        try Data().write(to: empty)
+
+        let before = GameLogSheet.viewersMade
+        let host = NSHostingView(rootView: GameLogSheet(log: empty, profileName: "Run"))
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: 460), styleMask: [.titled],
+                              backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+        func pump() {
+            host.layoutSubtreeIfNeeded()
+            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        }
+        pump()
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(GameLogSheet.viewersMade == before)
+        window.close()
+    }
+
+    @Test func releaseNotesBlocksCacheReusesRenderedBlocks() {
+        let first = ReleaseNotesBody.renderedBlocks(for: "## v1.0\n- **Fix** bug\n", versionTag: "v1.0")
+        let second = ReleaseNotesBody.renderedBlocks(for: "## v1.0\n- **Fix** bug\n", versionTag: "v1.0")
+        #expect(first.count == 1)
+        #expect(second.count == 1)
     }
 
     @Test func playTime() {

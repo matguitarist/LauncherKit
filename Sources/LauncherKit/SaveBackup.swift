@@ -30,7 +30,12 @@ public struct SaveBackup: Sendable {
     /// The backup's name without ".zip".
     public static func name(profileName: String, label: String?, date: Date) -> String {
         let base = ProfileName.dated(profileName, date: date)
-        return label.map { "\(base) (\($0))" } ?? base
+        guard let label else { return base }
+        let scalars = label.unicodeScalars.filter {
+            $0 != "/" && $0 != ":" && !CharacterSet.controlCharacters.contains($0)
+        }
+        let safeLabel = String(String.UnicodeScalarView(scalars)).trimmingCharacters(in: .whitespaces)
+        return safeLabel.isEmpty ? base : "\(base) (\(safeLabel))"
     }
 
     /// Zips the saves in `saves` into `folder`. `label` is added to the name, e.g. "before restore".
@@ -63,9 +68,17 @@ public struct SaveBackup: Sendable {
         self.folder(folder).list()
     }
 
+    /// Keeps the newest `keeping` backups in `folder` that match `matching` (all by default) and deletes the rest.
+    /// Returns those removed.
+    @discardableResult
+    public func prune(keeping count: Int, in folder: URL, matching: (Backup) -> Bool = { _ in true }) throws -> [Backup] {
+        try self.folder(folder).prune(keep: count, matching: matching)
+    }
+
     /// Puts the backup's saves into `saves`. The zip is unpacked beside it first and used only when complete; a
     /// zip holding one folder (a zipped save folder) works too. With `.wholeFolder` the folder is replaced; with
-    /// `.matching` only the saves in it are, and the rest of the folder stays.
+    /// `.matching` only the saves matching the layout are replaced and any extra saves created after the backup are
+    /// removed, while the rest of the folder (such as a ROM) stays.
     public func restore(_ zip: URL, into saves: URL) async throws(Failure) {
         let backups = folder(zip.deletingLastPathComponent())
         guard let backup = try? backups.backup(at: zip) else { throw .notABackup }
@@ -84,7 +97,10 @@ public struct SaveBackup: Sendable {
                 defer { try? fm.removeItem(at: staging) }
                 try await backups.restore(backup, into: staging, accept: accept)
                 try fm.createDirectory(at: saves, withIntermediateDirectories: true)
-                try Self.replace(layout.saveNames(in: staging), in: saves, from: staging)
+                let restoredNames = layout.saveNames(in: staging)
+                let restoredSet = Set(restoredNames)
+                let extraNames = layout.saveNames(in: saves).filter { !restoredSet.contains($0) }
+                try Self.replace(restoredNames, removing: extraNames, in: saves, from: staging)
             }
         } catch ArchiveError.notABackup, ArchiveError.unsafeEntry {
             throw .notABackup
@@ -93,10 +109,10 @@ public struct SaveBackup: Sendable {
         }
     }
 
-    /// Puts `names` from `source` into `saves`, all or none. Each is copied beside its target under a hidden
-    /// name first, so a copy that fails changes no save; then each replaces its target, the one it replaced kept
-    /// until all are in, so a failure there puts every save back.
-    static func replace(_ names: [String], in saves: URL, from source: URL) throws {
+    /// Puts `names` from `source` into `saves` and removes `extra` saves, all or none. Each is copied beside its
+    /// target under a hidden name first, so a copy that fails changes no save; then each replaces its target and
+    /// each extra save is moved aside until all are in, so a failure there puts every save back.
+    static func replace(_ names: [String], removing extra: [String] = [], in saves: URL, from source: URL) throws {
         let fm = FileManager.default
         let tag = UUID().uuidString
         var copies: [(name: String, copy: URL)] = []
@@ -119,10 +135,20 @@ public struct SaveBackup: Sendable {
                     done.append((target, nil))
                 }
             }
+            for name in extra {
+                let target = saves.appending(path: name)
+                let removed = saves.appending(path: ".\(name).removed-\(tag)")
+                try fm.moveItem(at: target, to: removed)
+                done.append((target, removed))
+            }
         } catch {
             for (target, replaced) in done.reversed() {
                 if let replaced {
-                    _ = try? fm.replaceItemAt(target, withItemAt: replaced)
+                    if (try? fm.attributesOfItem(atPath: target.path)) != nil {
+                        _ = try? fm.replaceItemAt(target, withItemAt: replaced)
+                    } else {
+                        try? fm.moveItem(at: replaced, to: target)
+                    }
                 } else {
                     try? fm.removeItem(at: target)
                 }

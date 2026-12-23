@@ -29,22 +29,35 @@ struct ProfileDialogs<Profile: LauncherProfile>: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .alert(Text("Rename Profile", bundle: .module), isPresented: Binding(get: { rename != nil }, set: { if !$0 { rename = nil } })) {
+            .alert(
+                Text("Rename Profile", bundle: .module),
+                isPresented: Binding(get: { rename != nil }, set: { if !$0 { rename = nil } }),
+                presenting: rename
+            ) { profile in
                 TextField(text: $newName) { Text("Name", bundle: .module) }
-                Button { if let profile = rename { onRename(profile, Self.cleanName(newName, for: profile)) } } label: { Text("Rename", bundle: .module) }
+                Button {
+                    onRename(profile, Self.cleanName(newName, for: profile))
+                } label: { Text("Rename", bundle: .module) }
                     .keyboardShortcut(.defaultAction)
                 Button(role: .cancel) {} label: { Text("Cancel", bundle: .module) }
             }
             .onChange(of: rename?.uuid) { newName = rename?.name ?? "" }
-            .confirmationDialog(delete.map { String(localized: "Delete \($0.name)?", bundle: .module) } ?? "",
-                                isPresented: Binding(get: { delete != nil }, set: { if !$0 { delete = nil } })) {
-                Button { if let profile = delete { onDelete(profile, true) } } label: { Text("Delete, Keep Saves", bundle: .module) }
+            .confirmationDialog(
+                delete.map { String(localized: "Delete \($0.name)?", bundle: .module) } ?? "",
+                isPresented: Binding(get: { delete != nil }, set: { if !$0 { delete = nil } }),
+                presenting: delete
+            ) { profile in
+                Button {
+                    onDelete(profile, true)
+                } label: { Text("Delete, Keep Saves", bundle: .module) }
                     .keyboardShortcut(.defaultAction)
-                Button(role: .destructive) { if let profile = delete { onDelete(profile, false) } } label: {
+                Button(role: .destructive) {
+                    onDelete(profile, false)
+                } label: {
                     Text("Delete Profile and Saves", bundle: .module)
                 }
                 Button(role: .cancel) {} label: { Text("Cancel", bundle: .module) }
-            } message: {
+            } message: { _ in
                 Text(deleteMessage)
             }
     }

@@ -7,6 +7,8 @@ struct GameLogTests {
     @Test func theGamesLinesAreRead() {
         let host = GameLog.parseLine("[host +0.083s] renderer initialized: sdl")
         #expect(host == ParsedLine(time: "00:00:00", level: .info, source: "host", message: "renderer initialized: sdl"))
+        #expect(GameLog.parseLine("[host  +1.5s] spaced") == ParsedLine(time: "00:00:01", level: .info, source: "host", message: "spaced"))
+        #expect(GameLog.parseLine("[host   +812.410s] fatal: x")?.time == "00:13:32")
         #expect(GameLog.parseLine("[host +812.410s] fatal: x")?.time == "00:13:32")
         #expect(GameLog.parseLine("[mods] intro skip: 1/1 hooks")?.source == "mods")
         #expect(GameLog.parseLine("[a b] two words")?.source == "a b")
